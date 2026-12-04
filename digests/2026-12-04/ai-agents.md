@@ -1,6 +1,6 @@
 # OpenClaw 生态日报 2026-12-04
 
-> Issues: 500 | PRs: 500 | 覆盖项目: 7 个 | 生成时间: 2026-12-03 21:15 UTC
+> Issues: 500 | PRs: 500 | 覆盖项目: 7 个 | 生成时间: 2026-12-04 10:51 UTC
 
 - [OpenClaw](https://github.com/openclaw/openclaw)
 - [Zeroclaw](https://github.com/zeroclaw-labs/zeroclaw)
@@ -14,298 +14,273 @@
 
 ## OpenClaw 项目深度报告
 
-# OpenClaw 项目动态日报 · 2026-12-04
+# OpenClaw 项目动态日报（2026-12-04）
 
-> 数据窗口：过去 24 小时 ｜ 数据源：GitHub Issues / PR / Releases 快照
-> 说明：PR 列表的评论数字段在本次数据中缺失（显示为 `undefined`），因此 PR 热度以标签、影响面和变更规模综合判断；Release 正文在数据中被截断。
+> 数据口径：过去 24 小时 Issues 更新 500 条、PR 更新 500 条；以下明细基于展示的 50 条高评论 Issues 与 30 条 PR，不代表全量。PR 评论数未提供，PR 热度按影响面、标签与变更范围选取。  
+> 健康度速评：**活跃度极高，发布节奏快；但稳定性债务和更新路径风险偏高，P0/P1 长尾积压明显。** Issues 关闭率约 24%（120/500），PR 合并/关闭率约 53.4%（267/500），待合并 PR 仍有 233 条。
 
 ---
 
 ## 1. 今日速览
 
-- **活跃度处于高位**：24 小时内 Issues 与 PR 各更新 500 条，属于典型的"高吞吐日"；Issues 侧新开/活跃 420 条、关闭 80 条，PR 侧合并/关闭 215 条、待合并 285 条。
-- **发布节奏正常**：发布补丁版 `v2026.12.2`，主题集中在"更新流程的健壮性"（磁盘紧张场景、插件通告阻塞、服务账号所有权），与长期设计议题 #204775（110 条评论，今日讨论量第一）形成"设计—落地"闭环。
-- **合并侧以小型修复为主**：今日活跃 PR 中大量为 XS/S/M 规模的定点修复（Web UI、WearOS、iOS 测试、cron、模型路由），由 `roboclaw-bot` 与核心维护者 `obviyus` 推动，评审链路自动化（ClawSweeper 标签）运转良好。
-- **隐忧在积压侧**：285 条 PR 待合并，说明合并队列压力大于产出速度；50 条高热 Issue 中仅 5 条今日关闭（10%），且多条 7—9 月创建的 Issue 仍带 `stale` 标签处于开放状态。
-- **健康度判断**：**交付健康、清理偏慢**。修复供给充足，但"更新可靠性"与"Gateway 主线程阻塞"两类架构级问题已连续数月占据高优先级席位，属于需要专项投入的系统性风险。
+1. **发布活跃**：OpenClaw 发布 **v2026.12.2**，包含 **108 commits、65 PRs、38 contributors**，显示核心开发吞吐仍处于高位。[Release](https://github.com/openclaw/openclaw/releases/tag/v2026.12.2)
+2. **Issue 流入压力大**：过去 24 小时 Issues 更新 500 条，其中新开/活跃 380、关闭 120，活跃 Issue 远高于关闭量，维护者分流压力较大。
+3. **PR 吞吐尚可但积压仍高**：PR 合并/关闭 267、待合并 233，说明合并管线在运转，但待合并队列依然庞大。
+4. **稳定性是今日主线**：社区讨论集中在 Gateway 主线程阻塞、大插件捕获、SQLite/WAL 数据完整性、Codex 集成回归和更新失败，多个 P0/P1 问题标签显示“暂无新 fix PR”。
+5. **项目向前迈进但风险未消**：v2026.12.2 与安全/更新类 PR 推进明显，但 P0 级稳定性问题和长期 P1 积压仍是项目健康度的主要扣分项。
 
 ---
 
 ## 2. 版本发布
 
-### v2026.12.2（补丁版本）
+### v2026.12.2
 
-- 发布页：https://github.com/openclaw/openclaw/releases
-- 配套发布说明 PR：[#211024 docs: add 2026.12.2 patch release notes](https://github.com/openclaw/openclaw/pull/211024)（仍为 Draft，基于 `release/2026.12.2` @ `8c9b2cb02e`，基线 `v2026.12.1` @ `6a27c358fd`，含 113 个 canonical units）
-
-**更新内容（Highlights）**
-
-| 方向 | 变化 | 关联 PR |
-|---|---|---|
-| 就地更新 | 更新不再要求对 state 做完整副本，磁盘紧张环境下可完成升级 | #207448、#207563 |
-| 更新收尾 | 插件通告（plugin advisories）不再阻塞更新最终化 | #207640 |
-| 服务安装 | 服务账号安装时给出安全的所有权（ownership）指引 | #21025x（数据截断） |
-
-**破坏性变更**：发布说明与配套 PR 均将其定性为 **patch release**，未声明破坏性变更或强制迁移步骤。
-
-**迁移注意事项（基于变更语义的运维建议）**
-
-1. **以服务账号运行的实例**：本次引入"所有权指引"，建议升级后核对 `~/.openclaw` 及其子目录（`state/`、`plugins/`）的属主与权限，避免 Gateway 与 CLI 以不同用户运行时出现权限/租约争用（相关历史问题见 #159094）。
-2. **磁盘余量紧张的节点**：不再需要全量 state 副本，升级前的磁盘余量要求下降，但仍建议保留一份基线备份；备份/主线合并 PR [#211743](https://github.com/openclaw/openclaw/pull/211743) 正在推进中。
-3. **存在未收敛插件迁移的实例**：更新收尾不再被插件通告阻塞，但这意味着"插件迁移未完成"可能不再阻断激活流程，升级后应主动检查插件 schema 版本（对照 #167557、#194655 的症状）。
+- **发布元数据**：108 commits · 65 pull requests · 38 contributors。
+- **更新内容**：可见数据仅提供发布元数据和 release notes/changelog 入口，未展开具体条目；发布说明同时提供 release notes 与 changelog 两种格式。
+- **破坏性变更**：展示片段中**未列出明确破坏性变更**，需以完整 release notes 为准。
+- **迁移注意事项**：结合近期更新相关 Issue，升级时建议重点关注 candidate Doctor、插件数据库迁移、SQLite/WAL 状态目录和并行 Gateway 实例。近期已出现更新阻塞、`state-migrated-no-rollback`、Docker Doctor 挂起等问题，建议升级前备份 `state/openclaw.sqlite` 与插件 DB，并避免多实例同时操作同一安装。[#205202](https://github.com/openclaw/openclaw/issues/205202) [#194655](https://github.com/openclaw/openclaw/issues/194655) [#205402](https://github.com/openclaw/openclaw/issues/205402) [#212089](https://github.com/openclaw/openclaw/pull/212089)
+- **链接**：[v2026.12.2 Release](https://github.com/openclaw/openclaw/releases/tag/v2026.12.2)
 
 ---
 
 ## 3. 项目进展
 
-今日合并/关闭的 215 条 PR 以"减小摩擦 + 收敛状态机"为主线。按主题归纳：
+### 可观察到的已关闭/合并 PR
 
-**更新与状态机（承接发布主题）**
-- [#211653 fix(state): give the agent reader floor one owner](https://github.com/openclaw/openclaw/pull/211653) — 将 `schema_meta.min_reader` 的多处独立写入收敛为单一所有者，直接针对 SQLite/PostgreSQL 迁移期间读版本下限错乱的根因。
-- [#209992 fix: apply Gateway log level changes to SQLite workers](https://github.com/openclaw/openclaw/pull/209992) — 关闭 #209610，日志级别热更新可下发到保留的 SQLite worker。
-- [#211024](https://github.com/openclaw/openclaw/pull/211024) — 发布说明文档化。
+展示数据中明确为 `CLOSED` 的 PR 主要集中在 CI 稳定性、测试确定性和模型选项修正：
 
-**安全与权限边界（今日最值得关注的一类）**
-- [#211740 fix: only open granted private repositories for people with GitHub access](https://github.com/openclaw/openclaw/pull/211740) — **P1 / security-sensitive**：修复"角色 `projects` 授权即等于可读私有仓库"的越权路径，原先无 `operator.write` 的被邀用户可读取私有代码库。
-- [#211667 feat: set session-tool visibility per agent](https://github.com/openclaw/openclaw/pull/211667) — 会话工具可见性从全局下沉到按 agent 配置（需安全评审，标记 compatibility 风险）。
-- [#211746 fix(mcp): trust openWorldHint:false only from local stdio servers](https://github.com/openclaw/openclaw/pull/211746) — 修正 MCP 的"外部内容污染"判定，本地 stdio 服务器结果不再一律污染整轮。
-- [#211728 fix(voice-call): decide restored inbound calls with the first-webhook admission](https://github.com/openclaw/openclaw/pull/211728) — 网关重启后恢复的来电补上入站准入校验（此前只校验 owner/呼叫 ID/时长）。
+| PR | 状态 | 推进内容 | 影响 |
+|---|---|---|---|
+| [#212179](https://github.com/openclaw/openclaw/pull/212179) | CLOSED | 让 tagged reply stream 回归测试不依赖 runner 速度 | 降低 CI flake |
+| [#211926](https://github.com/openclaw/openclaw/pull/211926) | CLOSED | 展示 fal MiniMax Live / HeyGen 支持的视频选项 | 修正模型能力展示 |
+| [#212174](https://github.com/openclaw/openclaw/pull/212174) | CLOSED | 稳定慢 CI 上的 worker bootstrap receipt 检查 | 降低慢 runner 失败 |
+| [#212176](https://github.com/openclaw/openclaw/pull/212176) | CLOSED | 让 queued-child Stop 回归测试确定化 | 降低 CI 不确定性 |
+| [#212187](https://github.com/openclaw/openclaw/pull/212187) | CLOSED | Signal monitor 测试分片探针（do not merge） | CI 诊断，非产品变更 |
 
-**模型与路由正确性**
-- [#211734 fix(models): use the configured provider for bare model IDs](https://github.com/openclaw/openclaw/pull/211734) — 修复裸模型 ID（如 `qwen3:8b`）被错误写入 OpenAI 路由导致下一轮 unknown-model。
-- [#211742](https://github.com/openclaw/openclaw/pull/211742) / [#211730](https://github.com/openclaw/openclaw/pull/211730) / [#211732](https://github.com/openclaw/openclaw/pull/211732) — 将 prepared model profile 的默认值贯通到 catalog 行、Muse Spark 1.3、MiniMax M3.1 Flash（关联 openclaw/rfcs#18）。
-- [#211727 fix(agents): bound harness tool error text once, like results](https://github.com/openclaw/openclaw/pull/211727) — 统一 Codex / Agents API 的工具错误文本截断策略。
+### 仍在 OPEN 的高价值 PR
 
-**多端体验**
-- [#211745](https://github.com/openclaw/openclaw/pull/211745)（Web UI 队列消息编辑不跳位）、[#211744](https://github.com/openclaw/openclaw/pull/211744)（插件/技能目录滚动加载）、[#211733](https://github.com/openclaw/openclaw/pull/211733)（WearOS 重试后无法再发消息）、[#211736](https://github.com/openclaw/openclaw/pull/211736)（大段粘贴后 ACP 会话无法重开）、[#211690](https://github.com/openclaw/openclaw/pull/211690)（侧栏运行徽标计数）。
+今日 PR 队列显示项目正在推进**安全边界、更新鲁棒性、消息不丢失和渠道上下文统一**，但多数尚未落地：
 
-**进度评估**：本轮推进集中在"正确性与边角摩擦"，没有大型能力上线；架构级问题（见 §5）仍以 Issue 形式存在，尚未出现对应的大 PR，因此**项目整体向前迈进约 0.3 个版本当量**——稳健但非跃迁。
+- **权限与安全**：[#212197](https://github.com/openclaw/openclaw/pull/212197) 仅对可调用工具授予 native/scheduled/worker authority；[#212163](https://github.com/openclaw/openclaw/pull/212163) Bash 命令审批与执行对齐；[#212137](https://github.com/openclaw/openclaw/pull/212137) 重启后恢复工作保持原始请求者权限；[#211997](https://github.com/openclaw/openclaw/pull/211997) 将转发的手机通知标记为不可信内容。
+- **更新可靠性**：[#212089](https://github.com/openclaw/openclaw/pull/212089) 防止另一个 Gateway 回滚更新；[#212160](https://github.com/openclaw/openclaw/pull/212160) 修复第二安装导致误拒绝更新。
+- **消息/会话不丢失**：[#212196](https://github.com/openclaw/openclaw/pull/212196) 保留 WhatsApp 引用回复的聊天历史；[#211352](https://github.com/openclaw/openclaw/pull/211352) 重启中断时保留已确认 follow-up；[#212195](https://github.com/openclaw/openclaw/pull/212195) Slack 紧凑进度回复跟随运行任务。
+- **性能与可诊断性**：[#212157](https://github.com/openclaw/openclaw/pull/212157) 加速 Gateway compaction 内存检查；[#212167](https://github.com/openclaw/openclaw/pull/212167) 允许 workspace-only 会话读取自身命令日志；[#212194](https://github.com/openclaw/openclaw/pull/212194) Automations 列表显示漏投递。
+- **渠道重构**：[#211993](https://github.com/openclaw/openclaw/pull/211993) 统一 bundled channel context 构建，涉及 10 个插件、14 个调用点，属于兼容性敏感的大改动。
+
+**推进评估**：发布层面推进强（108 commits），安全与更新类 PR 方向正确；但可观察到的关闭 PR 多为测试稳定性修复，重大 P0/P1 修复仍大量停留在 OPEN 状态，稳定性债务消化有限。
 
 ---
 
 ## 4. 社区热点
 
-| 排名 | 议题 | 热度 | 诉求分析 |
-|---|---|---|---|
-| 1 | [#204775 Design: prepared-release updates (state, ownership and plan)](https://github.com/openclaw/openclaw/issues/204775) | 110 评论，P2 | 更新路径的"总设计文档"。它把更新拆成 state / ownership / plan 三层，今日发布的 v2026.12.2 正是该设计的第一批落地。**诉求：用户要的是"点了 Update 就一定能回来"的确定性**，而不是一堆边界条件说明。 |
-| 2 | [#160959 [Bug][P0] Gateway blocks for minutes while capturing large external plugins](https://github.com/openclaw/openclaw/issues/160959) | 88 评论，P0 / crash-loop | 2026.9.6 引入插件生成捕获后的回归：大依赖树的插件会让 Gateway 事件循环停摆数分钟，且每次 prepared runtime 重新发布都会复发。**诉求：插件系统与主线程必须解耦**，这是当前最贵的架构债。 |
-| 3 | [#164294 Gateway state DB WAL auto-checkpoint never completes](https://github.com/openclaw/openclaw/issues/164294) | 45 评论，P2 | 进程内 reader 长期钉住 WAL，`consecutiveBlocked` 持续增长，`logFrames` 已达 17091。**诉求：可观测的存储健康度**——用户能看见"堵了"，但没有任何自愈手段。 |
-| 4 | [#150635 short-term recall retention evicts recalled entries nightly](https://github.com/openclaw/openclaw/issues/150635) | 33 评论，P2 / data-loss | 512 条上限的短期记忆每晚被零召回条目挤占，dreaming 深度阶段永远无法 promote。**诉求：记忆系统的容量策略需要按价值而非按时间淘汰。** |
-| 5 | [#192547 Reduce Gateway startup memory on constrained ARM64 hosts](https://github.com/openclaw/openclaw/issues/192547) | 31 评论，P2 | 1 GiB cgroup 下能 ready、却在首个真实模型响应前 OOM。**诉求：边缘/家用设备（NAS、树莓派级）是真实部署场景，不是实验室配置。** |
+### 高评论 Issues
 
-**趋势观察**：今日热度榜前五全部是"运行时可靠性"议题（更新、启动、存储、记忆、内存），而非功能诉求。这说明核心用户群已从"试用者"转为"生产部署者"，其评价标准正从"能不能做"转向"会不会在我睡觉时挂掉"。
+| Issue | 评论 | 主题与诉求 |
+|---|---:|---|
+| [#204775](https://github.com/openclaw/openclaw/issues/204775) | 110 | 设计 prepared-release 更新路径：状态、所有权与计划。社区最关注“更新如何可靠执行、失败如何回滚”。 |
+| [#160959](https://github.com/openclaw/openclaw/issues/160959) | 89 | P0：Gateway 捕获大型外部插件时阻塞数分钟，2026.9.6 回归。诉求是避免主线程同步捕获插件。 |
+| [#164294](https://github.com/openclaw/openclaw/issues/164294) | 45 | Gateway state DB WAL auto-checkpoint 永不完成，被进程内 reader 钉住。涉及 SQLite 状态库长期健康。 |
+| [#150635](https://github.com/openclaw/openclaw/issues/150635) | 34 | 短期 recall 保留策略夜间驱逐，导致 dreaming deep phase 永不提升。涉及记忆系统行为一致性。 |
+| [#192547](https://github.com/openclaw/openclaw/issues/192547) | 31 | 受限 ARM64 主机 Gateway 启动内存过高，1 GiB 限制下可能在首次模型响应前 OOM。 |
+| [#207162](https://github.com/openclaw/openclaw/issues/207162) | 23 | P0：WAL sidecar inode 被替换，导致 B-tree 损坏与 SIGKILL。属于数据完整性高风险。 |
+| [#196199](https://github.com/openclaw/openclaw/issues/196199) | 23 | P1：Codex helper 完成后无法恢复 parent，暂停目标并锁住用户。 |
+| [#205007](https://github.com/openclaw/openclaw/issues/205007) | 20 | 安全/设备接管类报告，内容混杂，需安全 triage 与分流。 |
+| [#140010](https://github.com/openclaw/openclaw/issues/140010) | 18 | Windows 睡眠/恢复后 UI/WebSocket 重连失败 30–60 秒以上。 |
+| [#190563](https://github.com/openclaw/openclaw/issues/190563) | 18 | P0：暂停的 Codex 聊天无法恢复，provider review 与 native thread 不匹配。 |
+
+### 高影响 PR 热点
+
+PR 评论数未提供，按影响面选取：
+
+- [#212197](https://github.com/openclaw/openclaw/pull/212197)：工具权限授予边界，安全敏感。
+- [#212163](https://github.com/openclaw/openclaw/pull/212163)：Bash 审批与真实执行对齐，安全敏感。
+- [#212137](https://github.com/openclaw/openclaw/pull/212137)：重启恢复工作保持原始请求者访问权限，涉及会话状态与安全。
+- [#211997](https://github.com/openclaw/openclaw/pull/211997)：Android 转发通知标记为不可信内容，安全审查中。
+- [#212089](https://github.com/openclaw/openclaw/pull/212089)：防止并行 Gateway 回滚更新，直击更新痛点。
+
+**分析**：社区诉求高度集中在“**更新可靠性 + Gateway 稳定性 + 数据完整性 + Codex 集成**”。评论最多的 #204775 不是单点 Bug，而是更新路径的系统设计问题；#160959 与 #207162 则把主线程阻塞和 SQLite/WAL 风险推到 P0 级别。维护者需要同时处理产品设计、运行时架构和发布治理。
 
 ---
 
 ## 5. Bug 与稳定性
 
-### P0（需当日关注）
+> 以下为过去 24 小时有更新的高严重度问题；“fix PR 状态”依据标签与链接 PR 判断。
 
-| 议题 | 症状 | Fix PR 状态 |
+### P0
+
+| Issue | 问题 | Fix PR 状态 |
 |---|---|---|
-| [#160959](https://github.com/openclaw/openclaw/issues/160959) | Gateway 捕获大型外部插件时阻塞数分钟（2026.9.6 回归） | 无（`no-new-fix-pr`），需产品/架构决策 |
-| [#126821](https://github.com/openclaw/openclaw/issues/126821) | WSL2 下全新重建的 SQLite 15–24 小时内出现 freelist 计数错误，5 天 5 次，含"瘫痪但不退出"模式 | 无 |
-| [#194664](https://github.com/openclaw/openclaw/issues/194664) | Codex protected continuation 在存在 OAuth device-login 等待进程时永久阻断后续消息（2026.11.1） | 有 linked PR（开放中） |
-| [#157177 → #137177](https://github.com/openclaw/openclaw/issues/137177) | 内置 `@wecom/wecom-openclaw-plugin@2026.7.2` 无法安装 | 无，`needs-info` |
-| [#167406](https://github.com/openclaw/openclaw/issues/167406) | Windows MSIX 下启用 Codex 插件导致 Gateway 启动反复就绪超时、主线程饥饿 | 无 |
+| [#160959](https://github.com/openclaw/openclaw/issues/160959) | Gateway 捕获大型外部/工作区插件时阻塞数分钟，2026.9.6 回归，crash-loop 影响 | 标签 `no-new-fix-pr`，暂无新修复 PR |
+| [#207162](https://github.com/openclaw/openclaw/issues/207162) | WAL sidecar inode 在运行中 Gateway 下被替换，B-tree 损坏并 SIGKILL，数据丢失风险 | 标签 `no-new-fix-pr` |
+| [#190563](https://github.com/openclaw/openclaw/issues/190563) | 暂停的 Codex 聊天无法恢复，provider review/native thread 不匹配，UX release blocker | 标签 `no-new-fix-pr` |
+| [#194664](https://github.com/openclaw/openclaw/issues/194664) | Codex protected continuation 阻塞所有 follow-up，Stop 却报告无活跃运行 | `linked-pr-open`，已有链接 PR |
+| [#167406](https://github.com/openclaw/openclaw/issues/167406) | Windows MSIX 下启用 Codex 导致 Gateway 启动主线程饥饿，P0 | 标签 `no-new-fix-pr` |
 
-### P1（近一周内需排期）
+### P1
 
-- [#154812](https://github.com/openclaw/openclaw/issues/154812) — V8 堆外 RSS 失控至 9.32 GiB 触发宿主 OOM 且关停超时（2026.9.5，Linux x64）。
-- [#205402](https://github.com/openclaw/openclaw/issues/205402) — Docker 2026.11.8→2026.11.10 升级后 entrypoint doctor 卡在 "Database engines"，网关永不监听。
-- [#194655](https://github.com/openclaw/openclaw/issues/194655) — 更新以 `state-migrated-no-rollback` 结束且网关停机（workboard 插件预期 schema 38、实际 0）。**与今日发布主题直接相关，建议优先验证。**
-- [#166641](https://github.com/openclaw/openclaw/issues/166641) — `web_fetch` 冷回退在主线程同步捕获无关插件，造成存活探测延迟（已有 linked PR）。
-- [#196199](https://github.com/openclaw/openclaw/issues/196199) — 2026.10.10 起原生 Codex helper 完成回调约每次失败一次，导致父会话暂停、用户被锁在助手外。
-- [#167557](https://github.com/openclaw/openclaw/issues/167557) — 延迟插件数据/设置迁移永不收敛（"managed handoff lease database identity changed"）。
-- [#181662](https://github.com/openclaw/openclaw/issues/181662) — npm 全局安装更新时网关停机约 19 分钟，且每次发布恶化。
-- [#134993](https://github.com/openclaw/openclaw/issues/134993) — 大型 skill/agent fleet 下文件系统发现进入忙循环，吃满一核（macOS arm64）。
-- [#131768](https://github.com/openclaw/openclaw/issues/131768) — Android Talk 在 agent 使用工具或长等待后掉线。
-- [#135704](https://github.com/openclaw/openclaw/issues/135704) — iMessage `reply_to_guid` 反射绕过回声缓存，可能被当作新入站消息处理。
+| Issue | 问题 | Fix PR 状态 |
+|---|---|---|
+| [#196199](https://github.com/openclaw/openclaw/issues/196199) | 2026.10.10 后 Codex helper 完成无法恢复 parent，消息/会话状态受影响 | `no-new-fix-pr` |
+| [#140010](https://github.com/openclaw/openclaw/issues/140010) | Windows 睡眠恢复后 WebSocket 重连失败 30–60 秒+ | `no-new-fix-pr` |
+| [#167557](https://github.com/openclaw/openclaw/issues/167557) | 插件 data/settings 迁移永不收敛，package recovery 报告 lease DB 身份变化 | `no-new-fix-pr` |
+| [#206032](https://github.com/openclaw/openclaw/issues/206032) | 后台结果 placement marker 非法，现有会话被阻塞无法回复 | `no-new-fix-pr` |
+| [#138272](https://github.com/openclaw/openclaw/issues/138272) | Android Talk 在任务型回合掉线，“no live response owner” | `no-new-fix-pr` |
+| [#196820](https://github.com/openclaw/openclaw/issues/196820) | Control UI 在 `Element.getAnimations()` 循环中 100% CPU 锁死 | `no-new-fix-pr` |
+| [#194655](https://github.com/openclaw/openclaw/issues/194655) | 更新以 `state-migrated-no-rollback` 结束且 Gateway 停止，插件 DB 迁移未完成 | `no-new-fix-pr` |
+| [#207930](https://github.com/openclaw/openclaw/issues/207930) | 2026.12.1 release line 缺少启动修复 #207500/#207502，main 版本落后于已发布版本 | 需 release owner 处理 |
+| [#170001](https://github.com/openclaw/openclaw/issues/170001) | 优雅重启中断回合后 session lane 卡死，消息被消费但不启动回合 | `no-new-fix-pr` |
+| [#208686](https://github.com/openclaw/openclaw/issues/208686) | 调度任务 work scope 排空后 session 永久失败 `AsyncWorkScopeClosedError` | `no-new-fix-pr` |
+| [#205402](https://github.com/openclaw/openclaw/issues/205402) | Docker 从 2026.11.8 升 2026.11.10，entrypoint Doctor 挂在 “Database engines” | `no-new-fix-pr` |
+| [#140161](https://github.com/openclaw/openclaw/issues/140161) | Windows scheduled-task 模式冷启动挂起 5–7 分钟或静默退出 | `no-new-fix-pr` |
+| [#166641](https://github.com/openclaw/openclaw/issues/166641) | `web_fetch` 冷回退同步捕获无关插件，Gateway 主线程 liveness 停顿 | `linked-pr-open` |
 
-### 今日关闭（正向信号）
+### P2 / 其他值得关注
 
-[#201468](https://github.com/openclaw/openclaw/issues/201468)（P0，macOS 启动告警给出通用凭据恢复步骤）、[#160719](https://github.com/openclaw/openclaw/issues/160719)（`sessions.delete` 假成功、僵尸 `session_windows` 行）、[#164065](https://github.com/openclaw/openclaw/issues/164065)（Telegram `requireMention` 未拦截裸斜杠命令）、[#162026](https://github.com/openclaw/openclaw/issues/162026)（Dia 标签页共享挂起）、[#143206](https://github.com/openclaw/openclaw/issues/143206)（dreaming 失败仍记为 OK 且不重试）。
+- [#192547](https://github.com/openclaw/openclaw/issues/192547)：ARM64 受限内存启动 OOM，crash-loop 风险，`no-new-fix-pr`。
+- [#181662](https://github.com/openclaw/openclaw/issues/181662)：npm update 使 Gateway 停机约 19 分钟，停机时间随版本增长。
+- [#205202](https://github.com/openclaw/openclaw/issues/205202)：11.9→11.10 更新被 candidate Doctor legacy-main 迁移阻塞，标签 `fix-shape-clear`/`queueable-fix`，较可能可排队修复。
+- [#210520](https://github.com/openclaw/openclaw/issues/210520)：2026.12.1 更新失败报告，`needs-info`。
+- [#204283](https://github.com/openclaw/openclaw/issues/204283)：Discord 在 `commands.nativeSkills` 开启后永不完成 client init，P2 但造成消息丢失。
 
-**小结**：今日无新增 P0 议题（榜单上的 P0 均为存量），关闭了 1 个 P0，说明**回归防线尚可，但存量高危项消化缓慢**。
+**稳定性判断**：P0 问题涵盖 Gateway 主线程阻塞、SQLite/WAL 损坏、Codex 会话锁死和 Windows 启动饥饿；多数标签为 `no-new-fix-pr`，说明修复供给不足。更新路径相关 Bug 已形成系统性风险，建议优先处理。
 
 ---
 
 ## 6. 功能请求与路线图信号
 
-| 需求 | 议题 | 相关 PR | 纳入下一版概率 |
-|---|---|---|---|
-| 按 agent 配置会话工具可见性 | 关联 #59149 → PR [#211667](https://github.com/openclaw/openclaw/pull/211667) | 已有实现 | **高**（需通过安全评审；`merge-risk: compatibility`） |
-| 模型 profile 默认值贯通（Muse / MiniMax / catalog 行） | RFC openclaw/rfcs#18 | [#211742](https://github.com/openclaw/openclaw/pull/211742)、[#211730](https://github.com/openclaw/openclaw/pull/211730)、[#211732](https://github.com/openclaw/openclaw/pull/211732) | **高**（系列 PR 已就位，前置 #211655 已合） |
-| cron 结果标注来源作业 | #199588 | [#211616](https://github.com/openclaw/openclaw/pull/211616) | **高**（proof sufficient，等待作者回应） |
-| MCP 服务器使用预注册 OAuth client | #116052 | [#203443](https://github.com/openclaw/openclaw/pull/203443) | **中**（XL 规模，`needs proof` + 安全评审，跨版本） |
-| Skill Workshop 超大会话的上下文预算/跳过策略 | [#150238](https://github.com/openclaw/openclaw/issues/150238) | 无 | 中（`needs-product-decision`，18 评论） |
-| 运维可覆盖模型请求失败的展示文案 | [#167341](https://github.com/openclaw/openclaw/issues/167341) | 无 | 中低（`fix-shape-clear` 但无 PR） |
-| 统一会话命名 + 子代理会话生命周期模型 | [#103067](https://github.com/openclaw/openclaw/issues/103067) | 无 | 低（7 月提出，13 次更新仍无方案） |
-| msteams 动态解析 SharePoint 站点 | [#136271](https://github.com/openclaw/openclaw/issues/136271) | 无 | 低 |
-| Android 通知 QoL（会话感知/来源标签/跨设备抑制） | [#143387](https://github.com/openclaw/openclaw/issues/143387) | 无（作者已声明放弃推进） | 低 |
-| Telegram `sendDice` 支持 | [#137110](https://github.com/openclaw/openclaw/issues/137110) | 无 | 低（P3） |
+| 需求/Issue | 内容 | 路线图判断 |
+|---|---|---|
+| [#204775](https://github.com/openclaw/openclaw/issues/204775) | prepared-release 更新状态、所有权与计划 | 评论 110，最高热度；与 #212089/#212160 更新修复呼应，最可能成为下一阶段重点。 |
+| [#103067](https://github.com/openclaw/openclaw/issues/103067) | 集中聊天会话命名，定义子代理生命周期与跨渠道持久化 | 长期产品决策项，涉及会话模型，短期难落地。 |
+| [#138990](https://github.com/openclaw/openclaw/issues/138990) | 前台 WebChat 可执行 checkpoint 与 bounded yield | 与长回合 UX 相关，但尚未见直接实现 PR。 |
+| [#151178](https://github.com/openclaw/openclaw/issues/151178) | Active Memory 将升级决策委托给插件 provider | 架构扩展需求，已有 `linked-pr-open`，可能进入实验性路径。 |
+| [#137110](https://github.com/openclaw/openclaw/issues/137110) | Telegram sendDice 支持 | 小而明确，优先级 P3，短期内不太可能进入主线。 |
+| [#143387](https://github.com/openclaw/openclaw/issues/143387) | Android 通知 QoL：会话感知、来源标签、跨设备抑制 | 提案状态且作者已不推进实现，短期路线图信号弱。 |
+| [#181784](https://github.com/openclaw/openclaw/issues/181784) | 跨 Gateway 重启复用 verified plugin source captures，内容寻址存储 | 与 #160959/#166641 插件捕获性能问题高度相关，若性能修复优先，可能被纳入。 |
+| [#181791](https://github.com/openclaw/openclaw/issues/181791) | durable owner-native execution provenance，用于安全中断恢复 | 与 #212137 重启权限恢复方向一致，但更长期。 |
+| [#183048](https://github.com/openclaw/openclaw/issues/183048) | outbound queue 提供 CLI 检查/结算 `unknown_after_send` | 运维可诊断性需求，可能以较小 PR 进入。 |
+| [#205456](https://github.com/openclaw/openclaw/issues/205456) | MEMORY.md/USER.md 被标记不可信后如何重新信任 | 记忆安全与可用性冲突，需产品决策。 |
 
-**路线图解读**：可预见的下一版（2026.12.x）将围绕**"模型 profile 体系收敛" + "权限粒度细化" + "cron/定时任务可解释性"**三条线。而用户呼声最高的记忆与上下文管理（#150635、#150238）仍缺少可执行方案，是路线图上的空白区。
+**判断**：从 PR 队列看，下一版本更可能优先**更新鲁棒性、安全权限边界、会话/消息不丢失、插件捕获性能**，而非新增渠道小功能。Telegram dice、Android 通知 QoL 等需求短期优先级偏低。
 
 ---
 
 ## 7. 用户反馈摘要
 
-**真实痛点**
+### 主要痛点
 
-1. **更新是最大的信任缺口。** #204775（110 评论）、#181662（停机 19 分钟且逐版恶化）、#194655（更新后 `state-migrated-no-rollback`、网关停机）、#167557（插件迁移永不收敛）指向同一件事：**用户不敢随手升级**。今日 v2026.12.2 正面回应了这一点（不再需要全量 state 副本、通告不阻塞收尾），但"回滚"能力仍缺位。
-2. **"静默丢失"比崩溃更伤。** #125764（Telegram 出站单次失败即进死信、无重试无告警）、#155119（子代理最终答案被 retention 截断、`deliveryStatus` 卡 pending）、#198050（恢复成功的 cron 反被记为失败并重复报告）、#194662（通知唤醒虚构发件人并让主会话延续该虚构线程）。用户能接受报错，不能接受"看起来成功其实没送到"。
-3. **可观测性缺口。** #127195（16 个调用点抛出字节完全相同的 `Session "..." changed while starting work. Retry.`，无 reason code）、#167609（Code Mode 把 guest TypeError 报成 `internal_error`，只能靠 `failurePhase` 区分）。**用户在生产里看到错误，却无法判断是谁的问题。**
+1. **更新路径是最大系统性痛点**：用户报告更新被 candidate Doctor 阻塞、更新后 Gateway 停止、Docker Doctor 挂起、npm update 停机 19 分钟、2026.12.1 更新失败，以及 release line 缺少启动修复。[#205202](https://github.com/openclaw/openclaw/issues/205202) [#194655](https://github.com/openclaw/openclaw/issues/194655) [#205402](https://github.com/openclaw/openclaw/issues/205402) [#181662](https://github.com/openclaw/openclaw/issues/181662) [#207930](https://github.com/openclaw/openclaw/issues/207930)
+2. **Gateway 主线程和大插件/大库性能承压**：大型插件捕获、`web_fetch` 冷回退、ARM64 内存限制、WAL checkpoint 长期阻塞，直接影响启动和响应。[#160959](https://github.com/openclaw/openclaw/issues/160959) [#166641](https://github.com/openclaw/openclaw/issues/166641) [#192547](https://github.com/openclaw/openclaw/issues/192547) [#164294](https://github.com/openclaw/openclaw/issues/164294)
+3. **Codex 集成回归影响核心可用性**：helper 完成不唤醒 parent、暂停聊天无法恢复、protected continuation 阻塞 follow-up，用户会被锁在自己的助手之外。[#196199](https://github.com/openclaw/openclaw/issues/196199) [#190563](https://github.com/openclaw/openclaw/issues/190563) [#194664](https://github.com/openclaw/openclaw/issues/194664)
+4. **会话/消息状态不可靠**：通知唤醒虚构发送者、后台结果标记阻塞回复、优雅重启卡死 session lane、WhatsApp 引用回复丢失历史。[#194662](https://github.com/openclaw/openclaw/issues/194662) [#206032](https://github.com/openclaw/openclaw/issues/206032) [#170001](https://github.com/openclaw/openclaw/issues/170001) [#212196](https://github.com/openclaw/openclaw/pull/212196)
+5. **记忆系统存在信任与保留策略冲突**：短期 recall 驱逐导致 deep phase 不提升，MEMORY/USER 被标不可信后缺少重新信任路径。[#150635](https://github.com/openclaw/openclaw/issues/150635) [#205456](https://github.com/openclaw/openclaw/issues/205456)
+6. **安全类报告需要更清晰的分流**：#205007 内容混杂，评论较多但不像标准可复现 Bug，容易消耗维护者注意力。[#205007](https://github.com/openclaw/openclaw/issues/205007)
 
-**使用场景画像**
+### 满意/不满意信号
 
-- 长期驻留的家庭/边缘服务器（ARM64 + 1 GiB cgroup，#192547；systemd user service，#154812），对启动内存与 CPU 空转极敏感（#154104：Matrix 4 个 E2EE 账号空转即占 50% CPU、52 MB/min 写盘）。
-- 多智能体、显式 ownership 的工作区（#126360：`agents.ownership: "explicit"` 下 `AgentSelectionRequiredError` 刷屏），说明"多 agent 协作"已进入实际部署而非演示。
-- 跨渠道客服/助理（Telegram、Discord、iMessage、msteams、语音通话），且普遍经过代理或网关（#125764 通过 HTTP 代理，导致瞬时网络失败）。
-- 成本敏感的重度会话（#143017：实测 21.3M cache-write token，五种前缀重写路径），prompt cache 命中率已是**直接的成本议题**。
-
-**满意/不满意**
-
-- 满意：修复响应速度与小步快跑的发版节奏；自动化分诊（ClawSweeper）让问题状态透明。
-- 不满意：高优先级问题"标签齐全但久悬不决"（#160959 自 9 月 29 日、#126821 自 8 月 20 日）；`stale` 标签被大量用于仍然有效的严重问题（#164294、#159094、#141172），容易被误读为"已不重要"。
-
-**数据质量提示**：Issue #205007 内容为无关的安全恐慌叙述与外部链接，建议按垃圾信息/安全报告分流处理，避免占用安全评审资源。
+- **正向**：发布节奏快，108 commits/65 PRs/38 contributors；安全权限类 PR 密集；CI flake 修复持续进行。
+- **负向**：P1 长尾缺少 fix PR；更新失败和停机让用户不敢升级；WAL/SQLite 损坏属于数据安全级风险；部分 P0 问题已存在数月仍在讨论。
 
 ---
 
 ## 8. 待处理积压
 
-**长期未响应的高优先级 Issue**
+> 待合并 PR 233 条、活跃 Issue 380 条。以下为长期未关闭或长期待决策、且影响较大的条目，建议维护者优先分流。
 
-| 议题 | 首次提出 | 滞留 | 风险 |
+| 条目 | 创建/更新 | 积压风险 | 建议 |
 |---|---|---|---|
-| [#126821 P0 SQLite 反复损坏](https://github.com/openclaw/openclaw/issues/126821) | 2026-08-20 | ~3.5 个月 | 数据丢失 + 网关"瘫痪不退出"，无 fix PR |
-| [#160959 P0 插件捕获阻塞主线程](https://github.com/openclaw/openclaw/issues/160959) | 2026-09-29 | ~2 个月 | 88 条评论、无 fix PR，需架构决策 |
-| [#143017 prompt-cache 前缀重写](https://github.com/openclaw/openclaw/issues/143017) | 2026-09-09 | ~3 个月 | 直接成本影响，23 条评论仍无 PR |
-| [#103067 会话命名与子代理生命周期](https://github.com/openclaw/openclaw/issues/103067) | 2026-07-09 | ~5 个月 | 多端一致性地基，长期无方案 |
-| [#113159 用量限制冷却忽略真实重置时间](https://github.com/openclaw/openclaw/issues/113159) | 2026-07-23 | ~4.5 个月 | 除 OpenAI/Codex 外全部退化为 30s→5min，UX 摩擦持续 |
-| [#164294 WAL checkpoint 永不完成](https://github.com/openclaw/openclaw/issues/164294) | 2026-10-03 | ~2 个月 | 无自愈路径，被标 `stale` |
+| [#167406](https://github.com/openclaw/openclaw/issues/167406) P0 Windows MSIX Codex 启动主线程饥饿 | 2026-10-08 | P0 长期未修复，Windows 用户启动不可用 | 优先复现与分配 owner |
+| [#166641](https://github.com/openclaw/openclaw/issues/166641) P1 `web_fetch` 同步捕获插件导致停顿 | 2026-10-07 | 与 #160959 同源性能风险，已有 linked PR | 推动 linked PR 评审 |
+| [#140010](https://github.com/openclaw/openclaw/issues/140010) P1 Windows 睡眠恢复重连失败 | 2026-09-06 | 长期 P1，无新 fix PR | 需要 Windows 专项复现 |
+| [#140161](https://github.com/openclaw/openclaw/issues/140161) P1 Windows scheduled-task 冷启动挂起 | 2026-09-06 | 长期 P1，影响服务化部署 | 与 #140010 合并排查 |
+| [#138272](https://github.com/openclaw/openclaw/issues/138272) P1 Android Talk 掉线 | 2026-09-04 | 跨三个版本确认，仍无 fix PR | 需移动端/实时语音 owner |
+| [#167557](https://github.com/openclaw/openclaw/issues/167557) P1 插件迁移永不收敛 | 2026-10-09 | 更新/插件迁移长期问题 | 与更新路径设计 #204775 联动 |
+| [#164294](https://github.com/openclaw/openclaw/issues/164294) WAL checkpoint 永不完成 | 2026-10-03 | stale 标签但数据完整性重要 | 重新评估 stale 是否合适 |
+| [#103067](https://github.com/openclaw/openclaw/issues/103067) 会话命名/子代理生命周期 | 2026-07-09 | 长期产品决策，15 评论 | 给出明确 roadmap 或关闭 |
+| [#138990](https://github.com/openclaw/openclaw/issues/138990) WebChat checkpoint/yield | 2026-09-05 | 长期 UX 需求 | 产品决策后拆分实现 |
+| [#137110](https://github.com/openclaw/openclaw/issues/137110) Telegram sendDice | 2026-09-03 | P3 长期挂起 | 标记 good-first-issue 或关闭 |
+| [#187401](https://github.com/openclaw/openclaw/pull/187401) automation owner 更新 schema 错误 | 2026-10-29 | PR ready for maintainer look 近一个月 | 安排评审 |
+| [#207300](https://github.com/openclaw/openclaw/pull/207300) PostgreSQL state store plugin receipts | 2026-11-28 | `needs proof`，影响 PostgreSQL 迁移 | 要求补充证明或缩小范围 |
+| [#209923](https://github.com/openclaw/openclaw/pull/209923) cross-spawn 安全更新 | 2026-12-01 | 安全依赖更新，等待 maintainer | 优先合并安全补丁 |
+| [#211993](https://github.com/openclaw/openclaw/pull/211993) 渠道上下文统一重构 | 2026-12-04 | 大范围兼容性风险，等待作者 | 要求分阶段/补充迁移说明 |
 
-**PR 侧积压**
-
-- 待合并 285 条，其中 `needs proof` / `waiting on author` 状态的 PR（如 [#211667](https://github.com/openclaw/openclaw/pull/211667)、[#203443](https://github.com/openclaw/openclaw/pull/203443)、[#211728](https://github.com/openclaw/openclaw/pull/211728)、[#211679](https://github.com/openclaw/openclaw/pull/211679)）占相当比例，说明瓶颈已从"写代码"转向"补证据与评审带宽"。
-- [#211743 Backup/main before stable 2026.12.1](https://github.com/openclaw/openclaw/pull/211743) 为 XL 规模、`triage: blank-template` 且缺少 PR 上下文，建议尽快要求补充说明或关闭，避免阻塞合并队列。
-- [#211024 发布说明 PR](https://github.com/openclaw/openclaw/pull/211024) 在 `v2026.12.2` 已发布后仍为 Draft，建议今日内定稿合并，否则版本历史会出现文档缺口。
-
-**给维护者的三条建议**
-
-1. **建立"更新可靠性"专项看板**，把 #204775 / #181662 / #194655 / #167557 与今日发布的 PR 串成一条可验证的验收链（含回滚演练）。
-2. **清理 `stale` 标签语义**，对 P0/P1 且仍有复现证据的议题禁用自动 stale，避免高危项被淹没。
-3. **为 #160959 指定架构 owner**，它与 #166641、#167406、#134993、#192547 共享同一根因族（主线程同步捕获 / 插件加载），一次性解决比五处打补丁更划算。
-
----
-
-*报告生成时间：2026-12-04 ｜ 数据快照：OpenClaw GitHub 公共数据 ｜ 注：PR 评论数、Release 正文与部分 PR 编号在源数据中缺失或截断，相关结论已按可得证据限定范围。*
+**维护建议**：当前最需要的是**发布治理与 P0/P1 稳定性专项**：明确 #204775 更新路径 owner，优先推动 #160959/#207162/#167406 等 P0 的复现与修复，并对长期 `no-new-fix-pr` 的 P1 做批量分流，避免高影响 Issue 在 500 条/日的更新流中被淹没。
 
 ---
 
 ## 横向生态对比
 
-# 个人 AI 助手 / 自主智能体开源生态横向对比报告  
-**数据窗口：2026-12-04 ｜ 样本：OpenClaw、Zeroclaw、PicoClaw、QwenPaw、hermes-agent、AstrBot、DeepSeek Harness**
-
-> 说明：各项目数据口径不完全一致；PR 评论数在部分数据中缺失，DeepSeek Harness 未启用 Issues/PR，改用 Discussions 观察。以下结论以给定日报为边界。
-
----
+> 口径说明：各项目数据披露维度不同（Issues/PR 更新量、Discussions、Releases 粒度不一致），下表以“过去 24 小时更新量”为主，绝对数不宜直接等同社区规模；健康度为基于稳定性、关闭率、积压和发布节奏的综合判断。
 
 ## 1. 生态全景
 
-个人 AI 助手与自主智能体开源生态已从“功能演示期”进入“生产可用性竞争期”：高频迭代项目普遍在 24 小时内产生数十至数百条 Issue/PR 更新，但合并队列、CI 与评审带宽成为共同瓶颈。竞争焦点正从“能否接入更多模型/渠道”转向**更新可靠性、长会话数据完整性、多 agent 安全边界、资源占用与可观测性**。插件生态和 MCP/多 provider 兼容仍是扩张主线，但插件治理、权限隔离与成本核算开始成为平台级门槛。整体呈现“头部项目高吞吐、长尾项目维护化、社区生态快于官方交付”的分层格局。
-
----
+个人 AI 助手/自主智能体开源生态正从“功能竞赛”进入“可靠性竞赛”：高吞吐项目普遍暴露更新迁移、会话状态、数据完整性和插件安全债务。生态呈三层分化：以 OpenClaw、Hermes Agent 为代表的高吞吐“个人 Agent OS/网关”平台；以 QwenPaw、AstrBot、Zeroclaw 为代表的多通道/企业化/安全强化路线；以及 PicoClaw、DeepSeek Harness 等轻量维护型或生态驱动型项目。共同瓶颈集中在**升级回滚、长任务可靠性、静默失败、多入口行为一致性和插件治理**。发布节奏快并不等于成熟度高，P0/P1 长尾和评审带宽正成为更关键的竞争变量。
 
 ## 2. 各项目活跃度对比
 
-| 项目 | Issues 更新（新开/活跃/关闭） | PR 更新（待合并/合并关闭） | Release | 活跃度 | 健康度评估 |
-|---|---:|---:|---|---|---|
-| **OpenClaw** | 500（420/80） | 500（285/215） | v2026.12.2 补丁版 | 极高 | **交付健康、清理偏慢**：修复供给充足，但架构级问题与 285 条待合并 PR 构成压力 |
-| **Zeroclaw** | 29（25/4 关闭） | 50（45/5） | 无 | 高 | **高活跃、低吞吐**：RUSTSEC/CI 阻塞导致 45:5 待合并比，风险中偏高 |
-| **PicoClaw** | 0 | 4（2/2） | 无 | 低—中 | **维护/积压清理期**：长期 PR 关闭是正向信号，但依赖 PR 带 `stale` |
-| **QwenPaw** | 26（—/5 关闭） | 50（38/12） | v2.3.1-beta.2 | 高 | **高迭代、review 瓶颈**：5 组 issue↔PR 配对良好，但 38 条待合并、8 条挂起 >4 周 |
-| **hermes-agent** | 425（337/88） | 500（338/162） | 无 | 极高 | **高吞吐但积压明显**：会话/压缩/网关 P2 缺陷簇集中，338 条待合并 |
-| **AstrBot** | 13（6/7） | 39（26/13） | v4.30.3 补丁版 | 高 | **补丁稳定、review 有压力**：Telegram 稳定性与升级体验为焦点 |
-| **DeepSeek Harness** | Discussions 更新 124；无 Issues/PR | 无 Issues/PR | 无 | 高讨论、低发布 | **生态活跃、官方交付静默、稳定性承压**：OOM/压缩/格式错误集中 |
-
-**规模判断**：OpenClaw 与 hermes-agent 同处第一梯队（合计日更新约 1,000/925 条），显著高于 Zeroclaw（79）、QwenPaw（76）、AstrBot（52）。PicoClaw 处于低活跃维护态；DeepSeek Harness 因仓库机制不同，不能与 Issue/PR 数直接横比，但 124 条 Discussions 更新说明社区讨论热度不低。
-
----
+| 项目 | 今日 Issues 更新 | 今日 PR 更新 | Release | 健康度评估 |
+|---|---:|---:|---|---|
+| **OpenClaw** | 500 更新；活跃 380 / 关闭 120，关闭率约 24% | 500 更新；待合并 233 / 已合并或关闭 267，处理率 53.4% | **v2026.12.2**：108 commits、65 PRs、38 contributors | **极高活跃，稳定性风险高**。发布吞吐强，但 P0/P1 长尾多、更新路径与 SQLite/WAL 风险突出 |
+| **Zeroclaw** | 19 更新；活跃 16 / 关闭 3 | 50 更新；待合并 40 / 已处理 10 | 无 | **高活跃，评审瓶颈明显**。安全整改 PR 落地，但待合并/已处理约 4:1；配置迁移与 S1 长尾需关注 |
+| **PicoClaw** | 0 | 6 更新；待合并 3 / 已处理 3 | 无 | **低—中活跃，维护型**。积压收敛、依赖 PR 被 stale；Issue 零流入需确认是稳定还是分诊缺位 |
+| **QwenPaw** | 18 更新；活跃 16 / 关闭 2，关闭率 11.1% | 47 更新；待合并 36 / 已处理 11，处理率 23.4% | 无；`v2.3.1-beta.2` 安装验证中 | **高活跃、中等健康**。提交快评审慢；b2 暴露存储膨胀、历史分页等阻断级回归 |
+| **Hermes Agent** | 365 更新；关闭 67，关闭率 18.4% | 500 更新；待合并 306 / 已处理 194，处理率 38.8% | canary `v0.23.6+canary.20261204T064749Z` | **极高吞吐，基本面健康但评审瓶颈**。无未决 P0/P1；数据完整性与平台问题持续出血 |
+| **AstrBot** | 16 更新；活跃 11 / 关闭 5 | 41 更新；待合并 32 / 已处理 9，处理率约 22% | **v4.30.3**（2026-12-03） | **高活跃、回归风险偏高**。4.30.x 引入多起平台/沙箱/会话问题，部分严重 Bug 无 fix PR |
+| **DeepSeek Harness** | Discussions 更新 144；展示高互动 15 条合计 132 评论 | Issues/PR 未启用 | 0 | **社区热、核心交付冷**。插件生态活跃，但无 Release 可核验；长会话 OOM、压缩日志损坏等 P0 未确认闭环 |
 
 ## 3. OpenClaw 在生态中的定位
 
-**优势：全栈平台化与高频交付能力最完整。** OpenClaw 同时覆盖 Gateway、状态库、插件系统、模型路由、多端体验与多渠道接入，且保持补丁版发布节奏；今日 500 Issue + 500 PR 更新、215 条合并/关闭，说明其工程吞吐和自动化分诊链路已较成熟。与 Zeroclaw、QwenPaw、AstrBot 相比，OpenClaw 的问题面更“平台级”：更新状态机、WAL、插件主线程阻塞、私有仓库权限等，反映其部署规模和系统复杂度更高。
-
-**技术路线差异：以“Gateway + State + Plugin + Multi-end”为核心参照。** 对比来看：Zeroclaw 更强调 Rust/安全边界、Provider 结构化观测与语音宿主；QwenPaw 偏向 Creator/video_memory、Console/Desktop 与多 provider；hermes-agent 侧重 Desktop/Gateway、MCP 现代化与长会话压缩；AstrBot 聚焦 IM 机器人框架与 ChatUI；PicoClaw 呈现边缘/上游同步与下游定制维护特征；DeepSeek Harness 更偏插件生态与桌面端。OpenClaw 的差异化在于**把个人 AI 助手当作可持续运维的本地/边缘平台来建设**，而非单一聊天前端或垂直场景工具。
-
-**社区规模对比：第一梯队，但清理速度是短板。** OpenClaw 单日 Issues/PR 各 500，最高热 Issue #204775 达 110 评论；hermes-agent 虽同为高吞吐，但 338 条待合并、P2 缺陷簇更分散。OpenClaw 的优势是修复供给和发布闭环更稳定，隐忧是 285 条待合并、`stale` 标签滥用及 #160959 等架构债长期悬置。结论：**OpenClaw 是生态中平台完整度和社区规模最强的参照项之一，但“更新可靠性 + Gateway 主线程/插件隔离”决定其能否从高吞吐走向高可信。**
-
----
+- **规模与发布节奏处于第一梯队**：单日 Issues/PR 各 500 条更新、v2026.12.2 含 108 commits/65 PRs/38 contributors，发布吞吐明显强于 QwenPaw（65 条合计更新）、AstrBot（57 条）、Zeroclaw（69 条）等；与 Hermes Agent 同属超高吞吐层。
+- **定位更接近“个人 AI 助手操作系统/网关”**：覆盖 Gateway、跨渠道消息、插件、记忆、自动化、Codex 集成、权限与更新治理，功能面最宽；相比 Zeroclaw 的 Rust 模块化/typed media、PicoClaw 的轻量 provider 接入、AstrBot 的 IM Bot 框架，OpenClaw 更像统一运行时与渠道编排层。
+- **技术路线差异**：OpenClaw 以 Gateway 为中心，强调 bundled channels、插件数据库、SQLite/WAL、多实例更新与权限边界；Hermes 更偏 Desktop + Gateway + MCP/插件生态；QwenPaw 偏企业 Platform-Worker 与 Web Console；AstrBot 偏多 IM 适配器与 Provider 矩阵。
+- **社区规模对比**：OpenClaw 热评 Issue 达 110 评论、PR 待合并 233；Hermes 热评 121 评论、待合并 306；二者社区体量最大。QwenPaw/AstrBot/Zeroclaw 属中高活跃，PicoClaw 明显轻量。
+- **核心优势与风险并存**：优势是发布快、渠道广、安全/更新类 PR 密集；风险是 P0 级 Gateway 阻塞、SQLite/WAL 数据完整性、Codex 会话锁死等多数仍为 `no-new-fix-pr`，稳定性债务高于 Hermes 当前“无未决 P0/P1”的基本面。
 
 ## 4. 共同关注的技术方向
 
-| 方向 | 涉及项目 | 具体诉求 |
+| 技术方向 | 涉及项目 | 具体诉求/证据 |
 |---|---|---|
-| **更新/升级/迁移可靠性** | OpenClaw、Zeroclaw、QwenPaw、AstrBot | OpenClaw 要“点 Update 一定能回来”与回滚；Zeroclaw `config migrate` 双根/前缀错配；QwenPaw beta 安装验证与迁移；AstrBot 降级后 WebChat 500、V2/V3 迁移冲突 |
-| **长会话、记忆与压缩** | OpenClaw、hermes-agent、DeepSeek Harness、QwenPaw、Zeroclaw | OpenClaw 短期记忆淘汰与 WAL；Hermes transcript 重复/错序、compaction 静默丢弃；DeepSeek 1GB 会话 OOM、zstd 重解码、压缩不收敛；QwenPaw PowerContext/offloader 清理；Zeroclaw 跨 agent 记忆泄漏 |
-| **权限与安全边界** | OpenClaw、Zeroclaw、QwenPaw、AstrBot、hermes-agent、DeepSeek Harness | OpenClaw 私有仓库越权、会话工具可见性；Zeroclaw shell 逃逸、只写凭证、记忆隔离；QwenPaw PPT Skill 越界；AstrBot 沙箱权限复用错误；Hermes 自发 turn 不得合并 PR/推 main；DeepSeek 插件治理/防火墙 |
-| **多 Provider / MCP / 模型路由正确性** | OpenClaw、Zeroclaw、QwenPaw、AstrBot、hermes-agent | OpenClaw 裸模型 ID 路由、模型 profile 默认值；Zeroclaw Provider 结构化观测；QwenPaw `max_input_tokens`、zleap 接入；AstrBot Vertex/MiniMax/FishAudio；Hermes MCP `server/discover` 与 OAuth 统一 |
-| **可观测性与成本可信度** | OpenClaw、Zeroclaw、hermes-agent、QwenPaw | OpenClaw 错误 reason code/Code Mode internal_error；Zeroclaw 中止时用量丢失、Provider Observability；Hermes Anthropic OAuth 0–1% 显示 100%；QwenPaw 工具调用解析静默失败 |
-| **边缘/NAS/低配资源约束** | OpenClaw、QwenPaw、DeepSeek Harness、AstrBot | OpenClaw ARM64 1GiB OOM；QwenPaw NAS 卡顿；DeepSeek 桌面分栏 11.8fps；AstrBot 沙箱进程泄漏导致 PID 耗尽 |
-| **插件生态治理与评审/CI 带宽** | 全部项目 | Zeroclaw CI 阻塞 45 条 PR；QwenPaw 38 条待合并；Hermes 338 条待合并；AstrBot 26 条待合并；OpenClaw 285 条待合并；DeepSeek 1700+ 插件发现困难；共同问题是“写代码快于补证据与评审” |
-
----
+| **升级、迁移与回滚可靠性** | OpenClaw、Zeroclaw、QwenPaw、AstrBot、Hermes | OpenClaw #204775 更新路径设计、Docker Doctor 挂起；Zeroclaw #12943/#12944 配置迁移无法加载；QwenPaw b2 升级后 history.db 膨胀 30 倍；AstrBot 4.30 降级/再升级迁移冲突；Hermes 发布说明透明度不足 |
+| **会话/长任务状态一致性** | OpenClaw、Zeroclaw、QwenPaw、Hermes、AstrBot、DSH | Codex 暂停无法恢复、session lane 卡死；Zeroclaw S1 不完整响应被报成功；QwenPaw doom-loop 误杀、max_iters 无提示；Hermes 网关重读全量历史、转录乱序；AstrBot 会话覆盖 API 异常；DSH 长会话 OOM/压缩损坏 |
+| **数据完整性与存储治理** | OpenClaw、QwenPaw、Hermes、DSH、AstrBot | OpenClaw WAL inode 替换导致 B-tree 损坏；QwenPaw history.db 203 MB→6 GB；Hermes state.db 无界增长约 1 GB；DSH SessionFormatError；AstrBot SQLite 迁移冲突 |
+| **安全权限与工具调用边界** | OpenClaw、Zeroclaw、AstrBot、Hermes、DSH | OpenClaw 工具 authority、Bash 审批、转发通知不可信；Zeroclaw P0/P1 安全审计整改；AstrBot `_PermissionGuardedTool` 白名单被跳过；Hermes 记忆/技能写入审批；DSH API 扣费与路由透明 |
+| **多渠道/多入口行为一致性** | OpenClaw、Zeroclaw、QwenPaw、AstrBot、Hermes | OpenClaw WhatsApp/Slack/Signal；Zeroclaw skill learning 对 channel/webhook/gateway 不生效；QwenPaw 飞书失联；AstrBot Telegram/QQ/aiocqhttp 回归；Hermes Windows/macOS 平台差异 |
+| **插件生态治理与隔离** | OpenClaw、Zeroclaw、QwenPaw、Hermes、AstrBot、DSH | OpenClaw 大插件捕获阻塞；Zeroclaw typed-media/runtime 拆分；QwenPaw 插件热重载失效；Hermes 插件目录扩张；AstrBot 插件与本体隔离 RFC；DSH 1700+ 插件发现困难 |
+| **模型接入标准化与推理保真** | PicoClaw、AstrBot、Hermes、QwenPaw、OpenClaw | PicoClaw MiniMax-M4 `thinking_level` 丢失；AstrBot Gemini/Vertex/MiniMax/火山 TTS；Hermes MiniMax/Gemma 思维链泄漏；QwenPaw provider 禁用回退；OpenClaw Codex 集成回归 |
+| **静默失败与可观测性** | Zeroclaw、QwenPaw、AstrBot、Hermes、DSH | Zeroclaw 失败被报成功；QwenPaw 工具未执行却当文本下发；AstrBot 文档字段缺失无报错；Hermes 用量显示 ×100 错误；DSH 扣费与 SSE keepalive 中断 |
 
 ## 5. 差异化定位分析
 
 | 项目 | 功能侧重 | 目标用户 | 技术架构关键差异 |
 |---|---|---|---|
-| **OpenClaw** | 全栈个人 AI 助手平台：Gateway、状态库、插件、模型路由、多端多渠道 | 生产部署者、家庭/边缘服务器、多 agent 工作区 | 平台化程度最高，更新状态机、SQLite/WAL、插件系统与多端体验耦合深 |
-| **Zeroclaw** | 安全边界、Provider 抽象、语音宿主、配置迁移 | 自托管、多租户/多 agent、安全敏感用户 | Rust 技术栈信号明显；强调 S1/S2 安全、Provider 观测与 Gateway 加固 |
-| **PicoClaw** | 轻量维护、上游同步、下游定制 forward-port | 硬件/边缘/下游定制方 | Go 依赖更新为主；关注 upstream 同步与定制前移，社区讨论静默 |
-| **QwenPaw** | Creator/video_memory、Console/Desktop、多 provider、记忆后端 | 内容创作、中文用户、NAS/低配部署 | 插件与 Creator 解析链活跃；Beta 发布 + 自动安装验证，review 带宽瓶颈突出 |
-| **hermes-agent** | Desktop/TUI、Gateway、MCP、Kanban、Proactivity、长会话 | 重度个人用户、研究与自动化工作流 | MCP 协议/认证重构、会话 DB/compaction、桌面端跨设备同步 |
-| **AstrBot** | IM 机器人框架、ChatUI、插件生态、模型配置 UI | QQ/Telegram 等社区/客服机器人运营者 | Dashboard + 平台适配器 + 插件 + 沙箱；Telegram 轮询与升级体验是当前焦点 |
-| **DeepSeek Harness** | 插件生态、桌面端、会话持久化/压缩 | 早期采用者、插件开发者、桌面重度用户 | Discussions 驱动、插件社区活跃；官方 Release 静默，长会话持久化与压缩链路风险高 |
-
----
+| **OpenClaw** | 全栈个人 Agent OS：Gateway、跨渠道、插件、记忆、自动化、Codex、权限/更新治理 | 自托管重度用户、多 IM 用户、开发者 | Gateway 中心化 + bundled channels + 插件 DB + SQLite/WAL；覆盖面最广，系统复杂度最高 |
+| **Zeroclaw** | 安全强化、Rust runtime 模块化、typed media、多内存后端、Web 仪表盘 | 安全敏感型自托管、工程团队 | 拆分 runtime crate；在 provider 请求边界统一 typed media；强调权限与审计整改 |
+| **PicoClaw** | 轻量模型接入、provider preset、launcher 推荐、下游 fork 同步 | 轻量部署、硬件/边缘场景、低维护用户 | provider 层 opt-in preset；扩展点随上游目录重构漂移，下游移植成本较高 |
+| **QwenPaw** | 企业/平台化：Platform-Worker、Web Console、PawApps、飞书、多 provider 回退 | 企业生产部署、NAS/云主机自托管、团队用户 | Python/Agent 平台 + per-chat transcript store；企业版上游化诉求强 |
+| **Hermes Agent** | Desktop + Gateway + MCP + 插件生态 + 自我改进/审批 | 桌面重度个人用户、开发者、插件生态参与者 | Desktop/Gateway 双端、MCP 工具透传、canary 快速迭代；体验打磨与平台兼容并重 |
+| **AstrBot** | 多 IM Bot 框架：QQ/Telegram/aiocqhttp、Provider 矩阵、Dashboard | IM Bot 运营者、社区机器人开发者 | pipeline + 平台适配器 + Provider 插件；发布频繁但 4.30 回归密集 |
+| **DeepSeek Harness** | 插件生态与社区分发、DeepSeek 模型 harness | 插件开发者、社区工具维护者 | 无 Issues/PR，依赖 Discussions + Releases；生态热度高但核心交付透明度低 |
 
 ## 6. 社区热度与成熟度
 
-**第一层：高吞吐快速迭代**  
-- **OpenClaw、hermes-agent**：日更新约 1,000 条，处于生态头部；前者交付健康但清理慢，后者吞吐高但积压与 P2 缺陷簇更重。  
-- **QwenPaw、AstrBot、Zeroclaw**：日 PR 更新 39–50 条，处于密集迭代期。QwenPaw 围绕 Beta 回归收敛；AstrBot 以补丁稳定 Telegram/升级体验；Zeroclaw 做 Provider/安全重构，但被 CI 阻塞压制吞吐。
-
-**第二层：质量巩固与维护治理**  
-- **OpenClaw**：虽高吞吐，但 #160959、#164294、#126821 等架构/稳定性问题长期未决，属于“边交付边还债”的质量巩固期。  
-- **AstrBot**：补丁发布与升级提示改善明显，但 Telegram 消息丢失、沙箱 PID 耗尽、迁移冲突仍需回归验证。  
-- **PicoClaw**：低活跃维护态，长期 PR 关闭和依赖升级是主要动作，适合视为边缘/定制分支的维护型项目。
-
-**第三层：生态扩张但官方交付静默**  
-- **DeepSeek Harness**：Discussions 124 条、插件生态快速增长，但 0 Release、无 Issues/PR；长会话 OOM、压缩格式错误、Windows 崩溃等高风险问题缺少官方修复信号，成熟度落后于讨论热度。
-
----
+- **超高吞吐快速迭代层：OpenClaw、Hermes Agent**  
+  两者日更新量均达数百级，发布/canary 节奏快。Hermes 当前无未决 P0/P1，基本面更健康，但 306 个待合并 PR 和存储/平台问题显示评审与质量巩固压力；OpenClaw 发布吞吐更强，但 P0 稳定性债务与更新路径风险更高，属于“快速迭代但质量巩固不足”。
+- **高活跃、质量巩固层：Zeroclaw、QwenPaw、AstrBot**  
+  Zeroclaw 安全整改落地但评审积压与配置迁移风险并存；QwenPaw 处于 beta 密集迭代，存储膨胀/历史分页属阻断项；AstrBot 版本发布活跃，但 4.30.x 回归密度偏高，需要灰度验证和补丁治理。
+- **维护型/轻量层：PicoClaw**  
+  Issue 零流入、PR 单边活跃、积压清理中，健康度中性偏正；但评审吞吐低、依赖 PR 易 stale，扩展接口稳定性是长期风险。
+- **生态热、核心交付冷：DeepSeek Harness**  
+  插件生态与 Discussions 讨论活跃，但无 Release、无 Issues/PR 可核验，P0 问题未确认闭环；成熟度体现在生态社区，而非核心发布治理。
 
 ## 7. 值得关注的趋势信号
 
-1. **“更新可靠性”正在成为个人 AI 助手的第一信任指标。** OpenClaw #204775（110 评论）、AstrBot 降级迁移冲突、Zeroclaw 配置迁移双根、QwenPaw Beta 安装验证都指向同一件事：用户不再满足于“能升级”，而是要求**可回滚、幂等迁移、失败可解释**。开发者应把更新状态机与回滚演练作为核心模块，而非发布附属品。
-
-2. **长会话数据完整性比崩溃更伤用户。** Hermes transcript 重复/错序/丢失、compaction 静默丢弃；DeepSeek 1GB 会话 OOM 与 `SessionFormatError`；OpenClaw 记忆淘汰与 WAL 阻塞。趋势是：**会话持久化、压缩、记忆召回需要统一生命周期与可观测状态**，否则长驻 agent 的价值会被数据不可信抵消。
-
-3. **多 agent/多租户把安全边界推到台前。** Zeroclaw shell 逃逸与跨 agent 记忆泄漏、OpenClaw 私有仓库越权、QwenPaw Skill 越界、AstrBot 沙箱权限复用、Hermes 自发 turn 权限限制，说明“单用户假设”已不适用。建议默认采用**按 agent/按会话的最小权限、只写凭证、工具可见性下沉、审批上下文完整展示**。
-
-4. **资源预算与边缘部署是真实场景，不是实验室配置。** OpenClaw ARM64 1GiB OOM、QwenPaw NAS 卡顿、DeepSeek 桌面低帧率、AstrBot PID 耗尽，表明功能扩张必须配套**轻量模式、内存/句柄预算、背压与自动降级**。
-
-5. **插件生态从“数量扩张”进入“发现与治理”。** DeepSeek 1700+ 插件发现困难、OpenClaw 插件通告阻塞更新、Zeroclaw 插件迁移不收敛、AstrBot 插件文档缺口，说明下一阶段竞争点是**插件索引、兼容性元数据、权限声明、隔离执行与迁移治理**。
-
-6. **评审带宽与 CI 稳定性已成为交付瓶颈。** Zeroclaw 因 RUSTSEC 导致全队列停滞，QwenPaw/Hermes/AstrBot/OpenClaw 均有数十至数百条待合并 PR。对开发者的参考是：**自动化分诊、证据模板、安全门禁缓存、按风险分层合并队列**，可能比继续增加功能更能提升项目健康度。
-
----
-
-**总体结论**：OpenClaw 仍是生态中平台完整度与社区规模最强的参照项，但“更新可靠性、Gateway/插件隔离、长会话状态一致性”是头部项目共同面临的生产化门槛。Zeroclaw、QwenPaw、AstrBot、Hermes 分别在安全、创作、IM、桌面/MCP 方向形成差异化；PicoClaw 进入维护治理期；DeepSeek Harness 社区生态热但官方交付与稳定性信号偏弱。下一阶段值得优先投入的不是更多渠道/模型，而是**可回滚更新、可信会话状态、最小权限隔离、资源预算与可观测性**。
+1. **“可靠性工程”成为 Agent 平台的核心竞争力**：升级回滚、迁移收敛、数据完整性、静默失败和可观测性，正从运维问题上升为产品信任问题。开发者应优先建设迁移测试、灰度发布、回滚路径和失败可见性。
+2. **Gateway/运行时是新内核，也是新单点**：主线程阻塞、插件捕获、WAL/SQLite、会话增量索引、资源限额反复出现。建议采用异步隔离、插件沙箱、增量索引和资源配额，避免“功能越全、主线程越脆”。
+3. **长任务与持久化会话进入分水岭阶段**：doom-loop 误判、max_iters 收尾、resume 失败、压缩损坏、OOM 表明 Agent 需要 durable execution、checkpoint、幂等和 provenance，而不仅是对话 UI。
+4. **多入口一致性成为体验底线**：CLI、Web、IM、Desktop 的行为差异会被用户直接感知。平台适配器需要语义级契约测试，而非仅接口连通测试。
+5. **插件生态从“数量增长”转向“治理与安全”**：插件发现、隔离、权限审批、供应链和 manifest 规范将成为下一阶段重点；否则生态繁荣会转化为维护成本和安全风险。
+6. **模型接入层标准化加速**：provider preset、推理强度保真、工具调用参数容错、fallback、成本/路由透明，正在成为多模型 Agent 的基础能力。
+7. **自托管/轻量场景的资源效率不可忽视**：NAS、ARM64、Windows、Docker 等环境下的内存、磁盘、PID 泄漏问题频繁出现。面向个人和边缘部署的项目，需要把资源上限和故障自愈纳入设计。
 
 ---
 
@@ -314,264 +289,206 @@
 <details>
 <summary><strong>Zeroclaw</strong> — <a href="https://github.com/zeroclaw-labs/zeroclaw">zeroclaw-labs/zeroclaw</a></summary>
 
-# Zeroclaw 项目动态日报 · 2026-12-04
-
-> 数据来源：github.com/zeroclaw-labs/zeroclaw｜统计窗口：2026-12-03 至 2026-12-04
-
----
+# Zeroclaw 项目动态日报（2026-12-04）
 
 ## 1. 今日速览
 
-- 项目保持**高活跃度**：24 小时内 29 条 Issue 更新（其中 25 条新开或活跃）、50 条 PR 更新，整体开发节奏处于高位。
-- 但 **PR 吞吐处于瓶颈**：待合并 PR 达 **45 条**，合并或关闭仅 5 条，比例约为 9:1，合并队列明显积压。
-- 积压的核心原因已明确定位：**#12320（RUSTSEC-2026-0459）导致 Security 与 CI Required Gate 任务在每次构建中失败**，PR 无法合并、合并队列也无法落地。
-- 今日无新版本发布，工作集中在 **Provider 抽象层重构**（@NiuBlibing 的 5 连发堆叠 PR）、**配置迁移健壮性** 与 **网关安全加固**。
-- 风险侧存在两条 **S1 级未解决安全问题**（#12138 shell 逃逸、#12320 CI 阻塞），其中仅 #12320 有对应修复 PR。
-
----
+过去 24 小时项目维持高强度开发节奏：19 条 Issue 更新（16 条新开/活跃、3 条关闭）、50 条 PR 更新（40 条待合并、10 条已合并/关闭），无新版本发布。合并侧以安全与 Web/CI 修复为主，其中 P0/P1 安全审计整改 PR #12785 关闭，是今日权重最高的一次落地。待合并 PR 与已处理 PR 比例约为 4:1，评审吞吐已成为当前主要瓶颈。Bug 面集中在**配置迁移**与**多渠道行为一致性**两个主题，同时一条 S1 级问题已挂起超过四个月，需重点关注。
 
 ## 2. 版本发布
 
-**过去 24 小时无新版本发布。** 当前主线仍指向 `release:v0.9.1` 里程碑（#12320 已挂该标签），预计修复 CI 阻塞后进入发布流程。
-
----
+过去 24 小时无新 Release（0 个），项目处于版本间隙的 PR 密集累积阶段。
 
 ## 3. 项目进展
 
-今日合并或关闭的 PR 数量有限，但方向明确：
+今日已合并/关闭的 10 条 PR 中，公开可见的重点如下：
 
-| PR | 状态 | 内容 | 链接 |
-|---|---|---|---|
-| #12792 | **CLOSED** | 网关安全加固：管理接口本地性校验、Gmail webhook 空密钥 fail-closed、限流器容量、WebAuthn 隔离与原子性 | [#12792](https://github.com/zeroclaw-labs/zeroclaw/pull/12792) |
+| PR | 内容 | 推进意义 |
+|---|---|---|
+| [#12785](https://github.com/zeroclaw-labs/zeroclaw/pull/12785) | fix(security): 修复 runtime、gateway、channels、providers、plugins、memory、UI 的 P0/P1 审计问题 | 今日最重要的落地，覆盖 `deny_all_tools` / `__none__` 策略执行、`excluded_tools` 与 delegate 去重豁免等权限与提权路径，直接提升整体安全基线 |
+| [#12803](https://github.com/zeroclaw-labs/zeroclaw/pull/12803) | fix(web): `/api/status` 与仪表盘改为上报**生效**的内存后端 | 修复 #12802，消除“显示 sqlite、实际跑 PostgreSQL”的运维误导 |
+| [#12867](https://github.com/zeroclaw-labs/zeroclaw/pull/12867) | fix(web): 分屏视图正确显示所选会话 | 修复分屏/标签切换时会话错位与刷新丢失 |
+| [#12955](https://github.com/zeroclaw-labs/zeroclaw/pull/12955) | test(telegram): 为 mock 通道测试加 10s 超时预算 | 对应关闭 #12350，Telegram 测试不再挂死到 30 分钟 CI 超时 |
+| [#12927](https://github.com/zeroclaw-labs/zeroclaw/pull/12927) | ci(web): 在 CI 中运行仪表盘逻辑测试 | 补齐此前 11 个从未被 CI 执行的 Web 测试文件 |
+| [#11922](https://github.com/zeroclaw-labs/zeroclaw/pull/11922) | ci(web): 将仪表盘回归纳入必需门禁 | 与 #12927 配合，前端回归从“靠人工”转为“靠门禁” |
+| [#12991](https://github.com/zeroclaw-labs/zeroclaw/pull/12991) | ci(github): 限制 path label 仅作用于 master PR，固定风险报告输入 | 修复 2026-12-02 起 `pull_request_target` 策略变更导致的三个 labeler `startup_failure` |
 
-同期 4 条 Issue 关闭，均属清扫类修复，推进了对配置加载与运行时边界模糊问题的清理：
-
-- **#11658** [CLOSED] Web 聊天回复后输入框不恢复焦点 → 已修复（[链接](https://github.com/zeroclaw-labs/zeroclaw/issues/11658)）
-- **#12350** [CLOSED] Telegram 通道测试在 CI Parallel Runtime Test 中挂起直至 30 分钟超时 → 已修复（[链接](https://github.com/zeroclaw-labs/zeroclaw/issues/12350)）
-- **#12941** [CLOSED] 无 `schema_version` 且仅含 IRC/Twitch/WATI 别名时被误读为 V1（[链接](https://github.com/zeroclaw-labs/zeroclaw/issues/12941)）
-- **#12889** [CLOSED] `resolve_peer_set` 未对 `ignore` 条目做 trim 导致通配符/名称失配（[链接](https://github.com/zeroclaw-labs/zeroclaw/issues/12889)）
-
-**结构性进展信号**：@NiuBlibing 在同日连发 5 条**堆叠 PR**（#12978 → #12980 → #12982 → #12983 → #12985 → #12987），系统性打通 Provider 响应解析中的「结构化观测」链路——涵盖 OpenAI Responses/Codex、Anthropic、Gemini 与 OpenAI 兼容端的 reasoning、媒体、tool identity、用量与 finish 状态保真，并把解析器工作从构造期推迟到首次 poll。这是本日**最大的一块架构推进**，若整条链合并，将显著提升多 Provider 场景下的可观测性与成本核算准确性。
-
----
+**结构性推进信号**：待合并队列中，@NiuBlibing 提交了一组同日系列重构（[#13042](https://github.com/zeroclaw-labs/zeroclaw/pull/13042)、[#13041](https://github.com/zeroclaw-labs/zeroclaw/pull/13041)、[#13040](https://github.com/zeroclaw-labs/zeroclaw/pull/13040)、[#13039](https://github.com/zeroclaw-labs/zeroclaw/pull/13039)、[#13038](https://github.com/zeroclaw-labs/zeroclaw/pull/13038)、[#13037](https://github.com/zeroclaw-labs/zeroclaw/pull/13037)、[#13036](https://github.com/zeroclaw-labs/zeroclaw/pull/13036)），统一收敛为「类型化多媒体（typed media）在 provider 请求边界成为唯一权威来源」，并移除 `ToolDispatcher::parse_response` / `format_results` 等废弃分发路径。这组 PR 与 #12697「拆分 zeroclaw-runtime crate」的架构方向一致，若成组合入，将显著降低 runtime 的隐式状态与重复解析逻辑。
 
 ## 4. 社区热点
 
-按评论数排序，讨论集中在**语音通道**与**凭证与身份安全**两条主线：
-
-**① 实时语音宿主通道（评论数最高：7 条）**
-[#7943 [Feature] Realtime voice-host channel](https://github.com/zeroclaw-labs/zeroclaw/issues/7943) — 作者 @metalmon，自 2026-06-18 创建至今仍在 `status:parking-lot`，`priority:p2`、`risk:medium`。诉求是把音频处理（mic/VAD/ASR/TTS/playback）外置到独立 voice host，ZeroClaw 只保留 LLM/agent/RAG/MCP 的「文本 + 控制事件」契约。配套的 [#7944 语音卫星（ESP32/手机/浏览器 PWA + 审批按钮）](https://github.com/zeroclaw-labs/zeroclaw/issues/7944)（3 条评论，`p3`）与 [#10406 Gemini speech-to-speech broker tracker](https://github.com/zeroclaw-labs/zeroclaw/issues/10406)（2 条评论）构成完整语音版图。
-> **背后诉求**：社区希望 ZeroClaw 在语音场景中做「大脑」而非「音频管道」，与后端解耦以复用 CrispASR、sherpa-onnx 等现成方案。值得注意的是 [#12939 提议退役旧的 gateway voice duplex 协议与 VAD trait](https://github.com/zeroclaw-labs/zeroclaw/issues/12939)，说明架构正在向新的 voice-host 契约收敛——这是一次方向性投票。
-
-**② 只写凭证管理（5 条评论）**
-[#12373 [Feature] Write-only WebUI credential management and scoped secret references](https://github.com/zeroclaw-labs/zeroclaw/issues/12373) — 要求 Storage → Secrets 下提供仅操作员可见的凭证目录：元数据可列、凭证只写不可读、支持禁用/删除、并对已批准任务发放受控引用。已有草案 PR #12402 与今日开放的 [#12408 受作用域 HTTP 凭证管理](https://github.com/zeroclaw-labs/zeroclaw/pull/12408) 承接。
-
-**③ 跨智能体内存泄漏（4 条评论）**
-[#11912 [bug/security] Memory recall bypasses per-agent scoping](https://github.com/zeroclaw-labs/zeroclaw/issues/11912) — `zeroclaw-memory` 中已实现 `agent_scoped.rs` 的按 agent 过滤，但**运行时注入路径绕过了该隔离**，导致一个主体的记忆可被注入到无关 agent 的 provider 上下文中。多租户/多 agent 部署下的信任边界问题，尚无可见修复 PR。
-
-**④ CI 阻塞引关注（3 条评论）**
-[#12320 [Bug] Security job fails on every build: RUSTSEC-2026-0459](https://github.com/zeroclaw-labs/zeroclaw/issues/12320) — 三个评论者参与的讨论确认了「没有任何 PR 可以合并」的项目级瘫痪状态，对应修复 PR [#12322 升级 bundled SQLite](https://github.com/zeroclaw-labs/zeroclaw/pull/12322) 已开放但未合并。
-
----
+| 条目 | 热度 | 诉求分析 |
+|---|---|---|
+| [#11332](https://github.com/zeroclaw-labs/zeroclaw/issues/11332) Skill review/creation 对 channel、webhook、gateway 轮次完全不生效 | 8 评论，`priority:p2`、`status:accepted`、`risk:high` | 今日讨论最集中。用户开启了 `skill_improvement` 与 `skill_creation`，却发现学习闭环只在 CLI/cron 运行。背后是**能力在不同入口间不对等**：Web UI 与 IM 渠道被当作“二等公民”，这会直接削弱“个人 AI 助手越用越懂你”的核心卖点 |
+| [#9421](https://github.com/zeroclaw-labs/zeroclaw/issues/9421) 不完整的终端响应被上报为成功 | 5 评论，S1、`priority:p1`、`status:in-progress` | 最严重的信任类问题：provider 未给出可信最终答案时，runtime 或 delegate 仍向调用方返回成功。对自动化/Agent 编排场景是致命的——失败被静默吞掉 |
+| [#12697](https://github.com/zeroclaw-labs/zeroclaw/issues/12697) 拆分 zeroclaw-runtime 为更小 crate | 4 评论，1 👍，`type:tracker` | 唯一获得点赞的条目，说明核心贡献者对模块化有共识；tracker 已明确 PR 顺序与认领人，属于“有计划的债务偿还” |
+| [#10341](https://github.com/zeroclaw-labs/zeroclaw/issues/10341) Goal Mode 实施路线图 | 2 评论，`type:tracker` | V1/V2 决策已接受、V3 仍为未来 RFC，说明路线图治理相对克制，未提前承诺未定项 |
 
 ## 5. Bug 与稳定性
 
-### S1 — 阻塞级
+今日 16 条活跃 Issue 中绝大多数为 Bug，按严重程度排列：
 
-| Issue | 问题 | 是否有 Fix PR |
-|---|---|---|
-| [#12320](https://github.com/zeroclaw-labs/zeroclaw/issues/12320) | `libsqlite3-sys 0.38.2` / bundled SQLite 3.53.2 触发 RUSTSEC-2026-0459，**Security 任务每次构建必失败**，`CI Required Gate` 连带失败，整个合并队列停滞 | ✅ [#12322](https://github.com/zeroclaw-labs/zeroclaw/pull/12322)（升级至 rusqlite 0.41.1 / libsqlite3-sys 0.39.1 / SQLite 3.54.1，并移除审计豁免） |
-| [#12138](https://github.com/zeroclaw-labs/zeroclaw/issues/12138) | 原生运行时以登录 shell 执行 `zsh -c`，每次命令前 source `~/.zshenv`；在 `workspace_only=false` 或任何 `level="full"` profile 下，可写的 `~/.zshenv` 构成**命令白名单绕过 + 持久化执行钩子**（作者自评「S0 亦成立」） | ❌ 无可见 PR，仅 1 条评论，风险敞口大 |
+| 级别 | Issue | 问题 | Fix 状态 |
+|---|---|---|---|
+| **S1** | [#9421](https://github.com/zeroclaw-labs/zeroclaw/issues/9421) | 不完整终端响应被报告为成功，工作流被阻断 | `status:in-progress`，无对应 fix PR 出现在今日列表；已挂起超 4 个月 |
+| **S2** | [#11332](https://github.com/zeroclaw-labs/zeroclaw/issues/11332) | 技能学习闭环对 channel/webhook/gateway 不生效 | 已 accepted，无 fix PR |
+| **S2** | [#12619](https://github.com/zeroclaw-labs/zeroclaw/issues/12619) | gateway 会话状态写入失败被忽略，`running` 卡死到重启，Stop 无法清除 | 无 fix PR |
+| **S2** | [#12944](https://github.com/zeroclaw-labs/zeroclaw/issues/12944) | `config migrate` 同时保留 `channels` 与 `channels_config`，迁移结果无法加载 | 无 fix PR |
+| **S2** | [#12998](https://github.com/zeroclaw-labs/zeroclaw/issues/12998) | Discord/Matrix `multi_message` 模式丢失工具调用前的叙述文本（回归，源于未合并的 #12992） | 依赖 #12992 先落地，属分支头部回归而非 master 回归 |
+| **S2** | [#12924](https://github.com/zeroclaw-labs/zeroclaw/issues/12924) | Telegram 审批卡片将工具参数硬截断至 80 字符且无配置项 | 无 fix PR；安全相关性高（审批人看不到完整参数） |
+| **S2** | [#12932](https://github.com/zeroclaw-labs/zeroclaw/issues/12932) | 配置响应性测试在多线程 Tokio runtime 内修改环境变量 | 无 fix PR，属 CI 稳定性隐患 |
+| **S3** | [#12958](https://github.com/zeroclaw-labs/zeroclaw/issues/12958) | Live Logs 首屏请求失败后保持空白，需手动刷新才恢复 | 无 fix PR |
+| **S3** | [#12956](https://github.com/zeroclaw-labs/zeroclaw/issues/12956) | 创建技能中断留下的空目录永久占用该技能名（#12845 引入） | 无 fix PR |
+| **S3** | [#12943](https://github.com/zeroclaw-labs/zeroclaw/issues/12943) | 无 `schema_version` 且仅含空表通道段时，被误读为 V1 并生成损坏的默认别名 | 无 fix PR，与 #12944 同源（配置版本推断） |
 
-### S2 — 功能降级
+**今日已闭环**：[#12802](https://github.com/zeroclaw-labs/zeroclaw/issues/12802)（内存后端上报错误，由 #12803 修复）、[#11658](https://github.com/zeroclaw-labs/zeroclaw/issues/11658)（Web 聊天输入框回复后不恢复焦点）、[#12350](https://github.com/zeroclaw-labs/zeroclaw/issues/12350)（Telegram 测试挂死 CI，由 #12955 修复）。
 
-| Issue | 问题 | Fix 状态 |
-|---|---|---|
-| [#12045](https://github.com/zeroclaw-labs/zeroclaw/issues/12045) | 用户/LLM 可控 URL 的响应体**先整块读入内存再比对大小上限**（link_enricher、WeChat、多模态远程图片三处路径），上限形同虚设，存在内存耗尽风险 | ❌ 无 |
-| [#12815](https://github.com/zeroclaw-labs/zeroclaw/issues/12815) | 通道轮次被外部中止时，tool loop 中正在进行的模型调用**用量永久丢失**（成本核算缺口） | ❌ 无 |
-| [#12606](https://github.com/zeroclaw-labs/zeroclaw/issues/12606) | `a2a.client.peers` 无法通过 `config set/patch` 配置，因 `A2aClientConfig` 前缀误用为 `a2a_client` | ❌ 无 |
-| [#12924](https://github.com/zeroclaw-labs/zeroclaw/issues/12924) | Telegram 审批卡片将工具参数**硬截断至 80 字符**且无配置开关（运行时 `truncate_for_summarization`） | ❌ 无 |
-| [#12944](https://github.com/zeroclaw-labs/zeroclaw/issues/12944) | `config migrate` 同时保留 `channels` 与 `channels_config` 两个根，迁移产物**无法加载** | ✅ [#12981](https://github.com/zeroclaw-labs/zeroclaw/pull/12981)（同日提出） |
-| [#11912](https://github.com/zeroclaw-labs/zeroclaw/issues/11912) | 跨智能体内存注入绕过 per-agent 隔离（安全） | ❌ 无 |
-
-### S3 — 次要
-
-- [#12958](https://github.com/zeroclaw-labs/zeroclaw/issues/12958) Live Logs 首页请求失败后列表持续空白，需手动刷新
-- [#12956](https://github.com/zeroclaw-labs/zeroclaw/issues/12956) 技能创建中断留下的空目录会**永久占用该技能名**
-- [#12943](https://github.com/zeroclaw-labs/zeroclaw/issues/12943) 无 `schema_version` 且通道段为空表时被读作 V1，进而生成错误的默认别名
-- [#12649](https://github.com/zeroclaw-labs/zeroclaw/issues/12649) 通道不存在的路由工具仍被注册并纳入审批门控
-- [#12685](https://github.com/zeroclaw-labs/zeroclaw/issues/12685) Telegram `callback_query` 中 `callback_data` 非 `approval:` 前缀时被**静默丢弃**，不传递到 agent
-
-**小结**：今日 Bug 报告以配置迁移与通道边界为主，重尾在于两条 S1。除 #12320 外，**其余高危项均无对应 fix PR**，其中 #12138 与 #11912 属安全边界问题，建议提升为发布阻断项。
-
----
+**风险评估**：配置子系统（#12943、#12944）在两天内连报两例，均集中在 `schema_version` 推断与 V2→V3→V4 迁移链路上，且都无 fix PR。考虑到迁移失败会直接导致 daemon 无法启动，建议优先于其他 S2 处理。
 
 ## 6. 功能请求与路线图信号
 
-结合今日新开 PR 判断，「可能被纳入下一版本」的功能优先级如下：
-
-**高概率（已有在途 PR 承接）**
-1. **Provider 结构化观测** — 堆叠链 #12978 / #12980 / #12982 / #12983 / #12985 / #12987 是一整块可合入的能力，涉及 OpenAI Responses、Anthropic、Gemini 的 reasoning/媒体/工具/用量保真。
-2. **Scoped 凭证管理** — #12373 诉求已由 [#12408](https://github.com/zeroclaw-labs/zeroclaw/pull/12408)（HTTP Basic / API-Key、写入加密、绑定单一 HTTPS origin）与草案 #12402 承接。
-3. **OIDC 刷新授权托管** — Tracker [#12707](https://github.com/zeroclaw-labs/zeroclaw/issues/12707)（ADR-017 修订）今日由 [#12986](https://github.com/zeroclaw-labs/zeroclaw/pull/12986) 落下第一块地基（过期 pending grant 清扫 + device-code 时限内存映射，`risk:high`）。
-4. **配置体系收敛** — #12939 退役旧 voice duplex 协议/VAD trait；#12981 拒绝写出双通道根；一批 V1→V3→V4 推断边界修复正在收敛，说明配置迁移的「长尾」正被系统性清理。
-
-**中概率（有方向、无代码）**
-5. **语音通道重构** — #7943 / #7944 / #10406 三线并行，但均处 parking-lot 或 tracker 状态，落地取决于维护者对 voice-host 契约的定调。
-6. **内存控制权下放** — [#12891 按 agent 关闭自动记忆召回](https://github.com/zeroclaw-labs/zeroclaw/issues/12891) 与 [#12969 澄清惰性 per-agent memory 选择器标签](https://github.com/zeroclaw-labs/zeroclaw/issues/12969)，配合 #11912 的隔离缺陷，可能被合并为一次「记忆域治理」迭代。
-
-**低概率（体验微调）**
-7. [#12899](https://github.com/zeroclaw-labs/zeroclaw/issues/12899) `/agent/<alias>/new` 链接直达新会话；[#12968](https://github.com/zeroclaw-labs/zeroclaw/issues/12968) 会话选择器展示主题摘要；[#12960](https://github.com/zeroclaw-labs/zeroclaw/issues/12960) CLI 保留插件名与 tool factory 拒绝名单的一致性测试。
-
----
+| 需求 | 关联 PR / 判断 |
+|---|---|
+| [#12968](https://github.com/zeroclaw-labs/zeroclaw/issues/12968) 会话选择器显示简短主题摘要 | 无关联 PR，属体验增强；但与会话管理方向一致，可能被合并进下一次 Web UI 迭代 |
+| [#10285](https://github.com/zeroclaw-labs/zeroclaw/issues/10285) 允许从 ZeroCode 重命名会话 | 提出于 8 月，仅 1 评论，无 PR；与 #12968 同属“会话可识别性”诉求，建议合并设计 |
+| [#12969](https://github.com/zeroclaw-labs/zeroclaw/issues/12969) 区分“未设置”与“已设置但不覆盖”的内存选择器 | 与今日关闭的 #12803 同一作者、同一问题域，落地概率高，属 #12803 的收尾补丁 |
+| [#12960](https://github.com/zeroclaw-labs/zeroclaw/issues/12960) 测试 CLI 保留插件名与工具工厂拒绝名单一致 | 承接 #12837，属测试补齐，成本低、易合入 |
+| [#10341](https://github.com/zeroclaw-labs/zeroclaw/issues/10341) Goal Mode V1/V2 实施 | tracker 已接受决策，是最可能进入下一版本的大型特性 |
+| PR [#12807](https://github.com/zeroclaw-labs/zeroclaw/pull/12807) 可选 MariaDB/MySQL 内存后端 | size:XL，已持续更新 5 天；若通过评审，将补上“标准化 MariaDB 部署”这一明确用户场景 |
+| PR [#12596](https://github.com/zeroclaw-labs/zeroclaw/pull/12596) 浏览器用户名/密码与 TOTP 授权独立作用域 | 依赖 #12517/#12438/#12266，链式依赖较重，短期难合入 |
+| PR [#11322](https://github.com/zeroclaw-labs/zeroclaw/pull/11322) gateway 通过 RPC 转发插件 webhook | 标记 `needs-author-action`，作者侧需响应 |
 
 ## 7. 用户反馈摘要
 
-**痛点一：审批体验过于简陋，操作员缺乏决策信息。**
-#12924 指出 Telegram 审批卡片把工具参数硬截到 80 字符，操作员在「受监督（supervised）」模式下实际上看不到 `file_write` 要写什么；#12685 进一步显示自定义 inline keyboard 按钮的回调被静默吞掉。用户诉求很具体：**在审批点位上获得完整的参数上下文与可扩展的交互控件**，而非仅一个二元开关。
-
-**痛点二：多 agent / 多主体部署的信任边界不清。**
-#11912（记忆跨 agent 泄漏）、#12373（凭证只能由操作员写入、不得被通用配置写入器改写）、#12138（`~/.zshenv` 成为执行钩子）三条并行，反映用户正在把 ZeroClaw 推向**多用户、多 agent、共享宿主机**的生产形态，而当前的隔离模型仍以单用户假设为基础。
-
-**痛点三：配置迁移是日常摩擦的主要来源。**
-#12941、#12943、#12944、#12606 四条全部指向同一处：`schema_version` 缺失时的布局推断、双根并存、前缀错配。用户的使用场景是「从旧版本升级并手改 TOML」，期望迁移是**幂等且可解释**的，而非产出无法加载的文件。
-
-**痛点四：CI 稳定性直接影响贡献者体验。**
-#12350 记录 Telegram 通道测试偶发挂死直到 30 分钟 job 超时，作者 @JordanTheJet 同时是当日多条 Issue 的提交者，说明**核心贡献者正在承担大量测试稳定性维护工作**——这既是健康的信号（有专人治理），也是负担的信号（人工成本高）。
-
-**满意度侧**：Web 端小问题（#11658 输入框焦点、#12941 配置误判、#12889 peer 匹配）在报告当日或次日即关闭，**响应速度快**，短周期修复闭环良好。
-
----
+- **多渠道能力不对等是最大不满来源**：多条 Issue（#11332、#12998、#12924）指向同一模式——CLI 路径行为正确，Matrix/Discord/Telegram/Web UI 路径出现缺失或退化。用户的真实场景是“把 Agent 常驻在 IM 与 Web 里”，而非只在终端使用。
+- **对静默失败零容忍**：#9421 的核心不是功能缺失，而是“失败被伪装成成功”。在 delegate/自动化编排场景中，这会让上游系统基于错误结果继续执行。
+- **配置迁移是升级摩擦的主要来源**：#12943、#12944 的配置均由用户手工维护或历史遗留（无 `schema_version`），迁移器把“能读”当成“读对了”，产出的配置反而无法加载。这类问题会直接劝退休眠用户升级。
+- **安全审批的可观测性不足**：#12924 中审批卡片截断参数，审批人实际上无法判断自己批准了什么；这与今日合并的 #12785（P0/P1 安全整改）形成对照——策略层收紧了，但呈现层还没跟上。
+- **正向信号**：今日关闭的 #11658（输入框焦点）、#12802（后端显示错误）均属“小而具体的体验刺点”，说明维护者对低级别可用性反馈仍有响应，而非只处理架构议题。
 
 ## 8. 待处理积压
 
-以下条目停留时间较长或风险与关注度不匹配，建议维护者优先排期：
+**长期未闭环的高优先级 Issue：**
 
-**长期挂起的架构级 Issue**
-| 条目 | 创建时间 | 停留 | 状态 | 备注 |
-|---|---|---|---|---|
-| [#7943](https://github.com/zeroclaw-labs/zeroclaw/issues/7943) 实时语音宿主通道 | 2026-06-18 | ≈169 天 | `parking-lot` / `p2` | 评论最多（7 条）却无实现路径，#12939 的退役提案已与之产生方向冲突 |
-| [#7944](https://github.com/zeroclaw-labs/zeroclaw/issues/7944) 语音卫星 | 2026-06-18 | ≈169 天 | `parking-lot` / `p3` | 依赖 #7943 定调 |
-| [#10341](https://github.com/zeroclaw-labs/zeroclaw/issues/10341) Goal Mode 路线图 tracker | 2026-08-25 | ≈101 天 | `accepted` / `p2` | 跨 #8303/#9702/#9703 的批量实施跟踪，长期无实质推进信号 |
-| [#10406](https://github.com/zeroclaw-labs/zeroclaw/issues/10406) Gemini S2S broker tracker | 2026-08-27 | ≈99 天 | `parking-lot` / `p2` | 同上 |
+- [#9421](https://github.com/zeroclaw-labs/zeroclaw/issues/9421)（S1，创建于 2026-07-27，**逾 4 个月**）— 唯一的 S1，且直接关系结果可信度，建议提升为本周最高优先级。
+- [#10285](https://github.com/zeroclaw-labs/zeroclaw/issues/10285)（创建于 2026-08-23）— 会话重命名，长期仅 1 条评论，需明确“接受/拒绝”。
+- [#10341](https://github.com/zeroclaw-labs/zeroclaw/issues/10341)（创建于 2026-08-25）— Goal Mode tracker，作为路线图锚点应定期同步进展。
+- [#11332](https://github.com/zeroclaw-labs/zeroclaw/issues/11332)（创建于 2026-10-01，`status:accepted` + `risk:high`）— 已接受但两个月无 fix PR，存在“接受即搁置”的风险。
 
-**高优先级但缺乏 Fix 的安全项**
-- [#12138](https://github.com/zeroclaw-labs/zeroclaw/issues/12138)（S1，shell 白名单绕过 + 持久化，仅 1 条评论）
-- [#12045](https://github.com/zeroclaw-labs/zeroclaw/issues/12045)（S2，无上限缓冲，仅 1 条评论）
-- [#11912](https://github.com/zeroclaw-labs/zeroclaw/issues/11912)（安全隔离缺陷，创建 45 天）
+**长期挂起的 PR：**
 
-**长期未响应的 PR（按停留时长）**
-| PR | 创建 | 停留 | 状态 |
-|---|---|---|---|
-| [#11584](https://github.com/zeroclaw-labs/zeroclaw/pull/11584) 新增 Opper provider | 2026-10-06 | ≈59 天 | OPEN，零评论，一个完整 provider 接入被搁置 |
-| [#11601](https://github.com/zeroclaw-labs/zeroclaw/pull/11601) Telegram 转写失败分类与重试上界 | 2026-10-07 | ≈58 天 | `needs-maintainer-review` / `risk:high` / `XL` |
-| [#11651](https://github.com/zeroclaw-labs/zeroclaw/pull/11651) Telegram 429 `retry_after` 共享限流闸 | 2026-10-10 | ≈55 天 | OPEN / `XL` |
-| [#11701](https://github.com/zeroclaw-labs/zeroclaw/pull/11701) 有限期 agent 重命名恢复例外（文档） | 2026-10-13 | ≈52 天 | OPEN / `XS` |
-| [#12135](https://github.com/zeroclaw-labs/zeroclaw/pull/12135) Windows shell 子进程转发 APPDATA/LOCALAPPDATA | 2026-10-30 | ≈35 天 | `needs-author-action` / `size:S` |
-| [#12322](https://github.com/zeroclaw-labs/zeroclaw/pull/12322) 升级 bundled SQLite 解除 RUSTSEC 豁免 | 2026-11-09 | ≈25 天 | **合并队列解锁的关键**，建议 P0 |
+- [#11322](https://github.com/zeroclaw-labs/zeroclaw/pull/11322)（2026-10-01，`needs-author-action`，size:XL）— 插件 webhook RPC 转发，需作者回应后推进。
+- [#11634](https://github.com/zeroclaw-labs/zeroclaw/pull/11634)（2026-10-09）— Rust 工具链 1.98.0 → 1.100.1，CI 类 PR 积压近两月，会拖慢后续所有 CI 相关改动。
+- [#11999](https://github.com/zeroclaw-labs/zeroclaw/pull/11999)（2026-10-23，dependabot，`risk:high`）— 9 项 GitHub Actions 升级，长期未合入会持续扩大与上游的差距。
+- [#12596](https://github.com/zeroclaw-labs/zeroclaw/pull/12596)（2026-11-19）— 浏览器凭据作用域，链式依赖需拆解。
 
-> 特别提示：#11584（Opper provider）与 #11701（仅一行文档的例外登记）停留近两个月仍无评论，属「低成本高信号」的清理对象；而 #12322 直接决定 45 条待合并 PR 能否流动，是当前最高杠杆的单点。
-
----
-
-## 健康度小结
-
-**活跃度：高**（29 Issue / 50 PR 更新，6 条新 PR 同日提交）。**吞吐：低**（45:5 的待合并比，合并队列被单一依赖漏洞阻断）。**风险：中偏高**（2 条 S1，其中 1 条无 fix；3 条安全类 Issue 缺响应）。**社区信号：中性偏积极**（语音与凭证两条主线讨论持续，短周期修复闭环稳定；但架构级 tracker 长期 parking-lot，存在决策悬空）。核心动作建议：合并 #12322 解锁队列 → 为 #12138 / #11912 指派负责人 → 对 #7943 vs #12939 的语音架构方向给出明确裁决。
+**维护者提示**：当前 40:10 的待合并/已处理比例，叠加 7 条同日提交的 runtime 重构系列 PR，评审队列存在集中拥堵风险。建议对 NiuBlibing 的 typed-media 系列做一次性成组评审，避免逐条往返消耗；同时把配置迁移两例（#12943/#12944）指派给同一 owner，一并修复版本推断逻辑。
 
 </details>
 
 <details>
 <summary><strong>PicoClaw</strong> — <a href="https://github.com/sipeed/picoclaw">sipeed/picoclaw</a></summary>
 
-# PicoClaw 项目动态日报（2026-12-04）
+# PicoClaw 项目动态日报
+**日期：2026-12-04｜数据源：sipeed/picoclaw GitHub**
+
+> **数据说明**：本期 Issues 通道为 0 条（新开/活跃 0、关闭 0），PR 评论数与点赞数在原始数据中为 `undefined / 0`，因此第 5–7 部分无法基于用户评论做实证提炼，相关结论均标注为「基于 PR 元数据的推断」，不作为用户声音引用。
+
+---
 
 ## 1. 今日速览
 
-- 过去24小时项目无 Issue 更新、无新版本发布；PR 更新 4 条，其中待合并 2 条、已合并/关闭 2 条。
-- 活跃度评估为**低—中**：社区讨论侧静默，维护侧以依赖升级和历史 PR 清理为主。
-- 两个 Dependabot Go 依赖 PR 仍为 OPEN 且带 `stale` 标签，建议维护者尽快审查，避免依赖更新长期滞留。
-- 两个长期 PR 于 12-03 关闭：#1558（汇总多个修复 PR）与 #2810（同步上游 1095 commits 并前移定制），对降低开放 PR 积压是正向信号。
-- 今日无新增 Bug、功能请求或用户反馈数据，短期项目健康度平稳，但依赖维护与 stale PR 需关注。
+2026-12-04 的 PicoClaw 呈典型的**「PR 单边活跃、Issue 完全静默」**维护型状态：过去 24 小时 Issue 更新 0 条、PR 更新 6 条（待合并 3 / 已合并或关闭 3）、新版本 0 个。
+
+当日唯一同日创建并更新的功能型 PR 是 **#3485（MiniMax-M4 直连 provider 支持）**，说明新增能力仍集中在模型接入层；关闭侧 3 条 PR（#1551、#1558、#2810）存续时长分别为约 265 / 264 / 210 天，属于长周期积压清理与下游 fork 同步，**当日没有面向终端用户的功能落地**。
+
+待合并队列中 **2/3 为 Dependabot 依赖升级且已被打上 `stale` 标签**（#3473、#3474），依赖维护吞吐是当前最明显的短板。
+
+**活跃度评估：偏低—中等（工程维护型日）**；**健康度：中性偏正面**——积压在收敛、功能线仍有迭代，但评审吞吐与依赖更新滞后，且 Issue 通道零流入需确认是「质量稳定」还是「分诊缺位」。
+
+---
 
 ## 2. 版本发布
 
-过去24小时无新版本发布，故无更新内容、破坏性变更或迁移注意事项。
+本期无新版本发布（0 个），无 Releases 数据，故不展开。
+
+---
 
 ## 3. 项目进展
 
-- **#1558 [CLOSED] fix: merge PR #1344 #1342 #1341 #1331**  
-  作者：@xuwei-xy｜创建：2026-03-14｜更新/关闭：2026-12-03  
-  摘要：合并来自开放 PR #1344、#1342、#1341、#1331 的修复。该 PR 从 3 月挂起至关闭约 264 天，今日关闭属于积压清理；但摘要未列具体修复清单，无法量化功能影响。  
-  链接：https://github.com/sipeed/picoclaw/pull/1558
+**今日关闭/合并 3 条 PR，全部为长周期存量，非新功能交付：**
 
-- **#2810 [CLOSED] Sync with upstream/main (1095 commits) + forward-port magicform customizations**  
-  作者：@nuestraai｜创建：2026-05-07｜更新/关闭：2026-12-03  
-  摘要：合并约 1095 个来自 `sipeed/picoclaw` `upstream/main` 的提交（上次同步为 `7ea7bb0`），并将 6 个定制提交前移到上游重构后的布局，包括 agent loop 拆分、tools 重组、channel config 移动等。该 PR 开放约 210 天后关闭，显示大规模上游同步与下游定制维护需求较强；数据仅标记为 CLOSED，是否实际合并需以仓库状态为准。  
-  链接：https://github.com/sipeed/picoclaw/pull/2810
+| PR | 标题 | 作者 | 创建 | 存续 | 性质 |
+|---|---|---|---|---|---|
+| [#1551](https://github.com/sipeed/picoclaw/pull/1551) | fix: merge PR #1428 #1422 #1417 | @xuwei-xy | 2026-03-14 | ~265 天 | 多修复聚合 |
+| [#1558](https://github.com/sipeed/picoclaw/pull/1558) | fix: merge PR #1344 #1342 #1341 #1331 | @xuwei-xy | 2026-03-14 | ~264 天 | 多修复聚合 |
+| [#2810](https://github.com/sipeed/picoclaw/pull/2810) | Sync with upstream/main (1095 commits) + forward-port magicform customizations | @nuestraai | 2026-05-07 | ~210 天 | 下游 fork 同步 |
 
-- **整体推进判断**：今日进展主要体现为**积压治理**，而非新功能交付。开放待合并 PR 仍有 2 条，均为依赖升级；两个长期 PR 关闭减少了历史积压，但因关闭原因与合并状态未在数据中说明，代码层面的推进幅度暂无法量化。
+**推进解读：**
+
+- **#1551 / #1558**：同一作者在 3 月发起的「聚合式合并 PR」，分别打包 3 个与 4 个上游修复（#1428/#1422/#1417、#1344/#1342/#1341/#1331）。两者在同一时间窗口被关闭，说明维护者正在**批量清理早期积压的修复通道**。⚠️ 需注意：数据口径为「已合并/关闭」合并统计，无法区分二者是否真正合入；建议维护者核对 #1551/#1558 所引用的 7 个底层 PR 是否已独立落地，避免修复在聚合 PR 关闭时被静默丢弃。
+- **#2810**：下游（nuestraai / magicform）将上游约 1095 个提交同步进来，并把 6 个定制提交前向移植到上游重构后的新目录结构（agent loop 拆分为 `agent_*.go`、工具重组到 `pkg/tools/{fs,integration}/`、channel 配置迁移）。该 PR 关闭意味着**上游架构重构已完成一轮「下游可跟进」的验证**，但也暴露了明显的下游维护成本。
+- **整体前进度**：本日进展以「存量收敛 + 下游对齐」为主，功能增量仅 #3485 一条且仍在评审中，项目净前進幅度**有限**（约等于一次中等规模的债务偿还）。
+
+---
 
 ## 4. 社区热点
 
-- 今日无 Issue 更新；PR 评论数为 `undefined`、点赞均为 0，无法按评论量或反应数形成可量化的社区讨论热点。以下为今日有更新的 PR，供观察：
-  - **#3474 [OPEN][dependencies, go, stale] build(deps): bump github.com/aws/aws-sdk-go-v2 from 1.42.0 to 1.48.0**  
-    Dependabot 提交｜创建：2026-11-26｜更新：2026-12-03  
-    诉求：保持 AWS Go SDK 版本更新，涉及 1.42.0 到 1.48.0 的依赖升级，可能包含兼容性或安全相关修复。  
-    链接：https://github.com/sipeed/picoclaw/pull/3474
+**本期无可量化的讨论热度**：0 条 Issue，6 条 PR 的评论数为 `undefined`、点赞均为 0。仅按「新鲜度 + 变更影响面」排序给出关注建议：
 
-  - **#3473 [OPEN][dependencies, go, stale] build(deps): bump github.com/Azure/azure-sdk-for-go/sdk/azcore from 1.22.0 to 1.24.0**  
-    Dependabot 提交｜创建：2026-11-26｜更新：2026-12-03  
-    诉求：升级 Azure Go SDK `azcore` 依赖，保持云 SDK 依赖链更新。  
-    链接：https://github.com/sipeed/picoclaw/pull/3473
+1. **[#3485](https://github.com/sipeed/picoclaw/pull/3485) feat: support MiniMax-M4 in the direct provider** — 当日唯一同日开更的 PR，作者 @octo-patch。诉求直指直连 provider 的**推理参数保真**：MiniMax-M4 路径在构造请求前丢失 `thinking_level`，且在返回工具结果时剥离了模型推理内容。方案是将 M4 作为**可选预设（opt-in preset）**并加入 launcher 的推荐模型列表。背后诉求是「同一模型在不同接入路径下行为一致」。
+2. **[#2810](https://github.com/sipeed/picoclaw/pull/2810) upstream 同步（1095 commits）** — 变更体量最大，虽是 fork 侧动作，但其关闭时点对上游内部 API 稳定性具有参考价值（下游需为目录重构付出移植成本）。
+3. **[#3474](https://github.com/sipeed/picoclaw/pull/3474) / [#3473](https://github.com/sipeed/picoclaw/pull/3473)** — 机器人依赖升级，零讨论、已被标记 `stale`，反映**自动化 PR 无人应答**的流程问题，而非技术争议。
 
-- **分析**：今日“热点”并不体现为用户讨论，而是自动化依赖更新；两个依赖 PR 均被标记 `stale`，说明维护者响应队列存在压力，建议优先处理以降低依赖陈旧风险。
+---
 
 ## 5. Bug 与稳定性
 
-- 今日无新 Issue，无明确 Bug、崩溃或回归问题报告；亦无对应 fix PR 可关联。
-- 稳定性相关信号主要来自依赖升级：
-  - **#3474**：`aws-sdk-go-v2` 从 1.42.0 升至 1.48.0，若合并可降低 AWS SDK 陈旧带来的潜在兼容/安全问题。  
-    https://github.com/sipeed/picoclaw/pull/3474
-  - **#3473**：`azcore` 从 1.22.0 升至 1.24.0，同理属于依赖健康度维护，不属于已报告 Bug。  
-    https://github.com/sipeed/picoclaw/pull/3473
-- **风险评级**：就今日数据看为**低**；但两个依赖 PR 处于 `stale` 状态，长期不处理可能积累维护风险。
+> 本期 Issues 为 0，无用户侧 Bug 报告。以下为从 PR 描述中提取的**已存在缺陷（由 PR 自带修复）**：
+
+| 严重度 | 问题 | 影响面 | Fix PR | 状态 |
+|---|---|---|---|---|
+| 中 | 直连 MiniMax provider 在请求构造前丢弃 `thinking_level`，导致 M4 推理强度设置失效 | 使用 MiniMax-M4 直连路径的用户，推理行为与配置不符 | [#3485](https://github.com/sipeed/picoclaw/pull/3485) | OPEN，待评审 |
+| 中 | 返回工具结果时剥离模型推理（reasoning），造成多轮工具调用上下文丢失 | Agent 工具链场景下的推理连续性、可观测性 | [#3485](https://github.com/sipeed/picoclaw/pull/3485) | OPEN，待评审 |
+| 低—中 | 依赖滞后：`aws-sdk-go-v2` 1.42.0 → 1.48.0（跨 6 个 minor）、`azcore` 1.22.0 → 1.24.0 | 潜在 CVE 与上游行为变更累积 | [#3474](https://github.com/sipeed/picoclaw/pull/3474)、[#3473](https://github.com/sipeed/picoclaw/pull/3473) | OPEN + `stale` |
+| 观察项 | 上游目录重构（agent loop 拆分、tools 重组）带来的下游移植成本 | 下游 fork / 扩展开发者 | [#2810](https://github.com/sipeed/picoclaw/pull/2810) | CLOSED（下游已完成适配） |
+
+**无崩溃、无回归级 Issue 上报**，稳定性面在数据上表现平静。
+
+---
 
 ## 6. 功能请求与路线图信号
 
-- 今日无新 Issues，因此无直接用户功能请求。
-- 路线图信号主要来自 PR：
-  - **#2810** 反映“上游同步 + 下游定制 forward-port”是重要维护场景。上游对 agent loop、tools、channel config 的布局重构会增加下游定制适配成本，若项目长期支持下游定制，可能需要明确上游同步策略与定制前移规范。  
-    https://github.com/sipeed/picoclaw/pull/2810
-  - **#1558** 汇总多个修复 PR，说明存在多 PR 修复积压；但摘要未展开具体修复内容，功能路线图信号不足，需查看被汇总 PR 才能判断。  
-    https://github.com/sipeed/picoclaw/pull/1558
-- 两个 Dependabot PR 属于依赖维护，不构成功能路线图信号。
+> 本期无用户提交的功能请求（Issues 0 条）。以下信号来自 PR 内容推断：
+
+- **多 provider 能力对齐正在成为主线**：#3485 显示 MiniMax-M4 的接入形态是「opt-in preset + launcher 推荐模型」，这一模式很可能被复用于后续新模型接入。**判断：若评审通过，M4 预设与 launcher 推荐项可进入下一版本**（改动面限于 provider 层与配置，破坏性低）。
+- **`thinking_level` / reasoning 保真度**被明确视为契约问题而非可选优化——信号是项目正把「推理强度与推理内容的端到端一致」作为 provider 实现的质量门槛。后续可能扩展到其他 provider 的同类校验。
+- **扩展接口稳定性诉求上升**：#2810 中下游需前向移植 6 个定制提交以适配 `agent_*.go` 拆分与 `pkg/tools/{fs,integration}/` 重组，隐含路线图需求——**插件/工具扩展点的接口冻结或版本化**，否则下游同步成本会持续放大。
+- **云 SDK 依赖（AWS / Azure）仍在维护**：说明项目保留了云厂商集成面（如 Bedrock / Azure 相关能力），后续依赖升级节奏需跟上。
+
+---
 
 ## 7. 用户反馈摘要
 
-- 过去24小时 Issues 更新为 0，且无 Issues 评论数据，无法从今日数据提炼真实用户痛点、使用场景或满意度。
-- 可观察到的反馈主要来自贡献者/维护流程：
-  - Dependabot 持续提交依赖升级，但相关 PR 被标记 `stale`，说明自动化依赖更新存在待处理队列。  
-    https://github.com/sipeed/picoclaw/pull/3474  
-    https://github.com/sipeed/picoclaw/pull/3473
-  - #2810 的描述体现下游定制与上游重构之间的适配成本，属于贡献者维护反馈，而非普通用户反馈。  
-    https://github.com/sipeed/picoclaw/pull/2810
-- 今日数据不足以形成用户满意度结论。
+**本期无可用素材**：Issues 为 0 条，PR 评论数为 `undefined`，全量 PR 点赞为 0，因此**无法提炼真实用户痛点、使用场景与满意度**。
+
+方法论建议：若需稳定的用户声音板块，请在采集端补齐 `comments`、`reactions` 字段并纳入 PR 评论正文；同时可考虑对 `stale` 标记的 PR 增加「是否有维护者回应」的统计，用于量化响应缺口。**本期不以推断替代用户反馈。**
+
+---
 
 ## 8. 待处理积压
 
-- **#3474 [OPEN][stale] aws-sdk-go-v2 1.42.0 → 1.48.0**  
-  创建：2026-11-26｜更新：2026-12-03｜已开放约 8 天并标记 `stale`。建议维护者检查 CI 与兼容性后合并或关闭。  
-  https://github.com/sipeed/picoclaw/pull/3474
+**需维护者关注（按优先级）：**
 
-- **#3473 [OPEN][stale] azcore 1.22.0 → 1.24.0**  
-  创建：2026-11-26｜更新：2026-12-03｜同样已开放约 8 天并标记 `stale`。建议与 #3474 一并审查。  
-  https://github.com/sipeed/picoclaw/pull/3473
+1. **[#3485](https://github.com/sipeed/picoclaw/pull/3485)（OPEN，当日新建）** — 唯一功能增量且自带两处缺陷修复，建议优先安排评审，避免其像 #1551/#1558 一样滑入长周期队列（后两者存续约 9 个月）。
+2. **[#3474](https://github.com/sipeed/picoclaw/pull/3474)（OPEN，`stale`，创建 2026-11-26）** — `aws-sdk-go-v2` 1.42.0 → 1.48.0，跨 6 个 minor 版本，跨度较大，尽早合入可降低后续冲突成本。
+3. **[#3473](https://github.com/sipeed/picoclaw/pull/3473)（OPEN，`stale`，创建 2026-11-26）** — `azcore` 1.22.0 → 1.24.0，同上。两条依赖 PR 仅 8 天即被标 `stale`，建议核对 stale 策略阈值是否过激，或补充「依赖类 PR 免 stale」规则。
+4. **存量核验（流程项）** — #1551 / #1558 关闭时引用的 #1428、#1422、#1417、#1344、#1342、#1341、#1331 共 7 个底层 PR 是否已独立合入，建议做一次批量核对，防止修复在聚合 PR 关闭时失效。
+5. **Issue 通道零流入需定性** — 连续 0 条 Issue 更新既可能是版本稳定，也可能是模板/分诊流程阻碍上报；建议与历史均值对比确认基线。
 
-- **历史积压观察**：#1558 从 2026-03-14 挂起至 2026-12-03 关闭，约 264 天；#2810 从 2026-05-07 至 2026-12-03 关闭，约 210 天。两者关闭是积压清理的正向信号，建议后续对长期 PR 建立定期同步、关闭或迁移策略。  
-  https://github.com/sipeed/picoclaw/pull/1558  
-  https://github.com/sipeed/picoclaw/pull/2810
+---
 
-- 今日数据未提供历史 Issue 列表，无法评估长期 Issue 积压；仅能确认过去24小时无 Issue 更新。
+**健康度小结**：项目处于「低 Issue 噪声 + 中等 PR 吞吐 + 债务清理中」的状态。正面信号是积压收敛与 provider 层仍在迭代；风险集中在**评审吞吐（新 PR 易转长期）、依赖滞后与下游扩展接口的架构漂移**三点。
 
 </details>
 
@@ -580,359 +497,321 @@
 
 # QwenPaw 项目动态日报 · 2026-12-04
 
-> 数据窗口：2026-12-03 至 2026-12-04（UTC）｜数据源：GitHub Issues / PRs / Releases
-
 ---
 
 ## 1. 今日速览
 
-- **活跃度：高。** 过去 24 小时 Issues 更新 26 条、PR 更新 50 条，另有 1 个 Beta 版本发布，属于典型的发布后高频迭代状态。
-- **方向清晰。** 主线是 v2.3.1-beta.2 发布后的安装验证与回归收敛，同时围绕 `qwenpaw-creator` 插件 / `video_memory` 的 JSON 解析健壮性问题形成了一批"issue + fix PR"配对修复。
-- **积压需警惕。** 50 条 PR 中 **38 条仍在待合并**（占比 76%），其中 8 条已挂起超过 8 天，3 条可追溯到 9 月，大型 feature PR（如 `#8376`、`#7880`）长期停留在 OPEN 状态。
-- **回归与稳定性。** 今日 5 条 Issue 关闭，包括 Creator App 测试红屏（`#8956`）、Console 键盘可访问性（`#8844`）、桌面端外链失效（`#8978`）等，回归收敛节奏正常。
-- **待关注风险。** 飞书通道断连（`#8991`）、仅含工具调用的回复被当纯文本投递（`#9004`）、PPT Skill 误杀正在编辑的 PPT（`#9043`）是今日三个可能对生产使用产生实质影响的问题，均尚无可见修复 PR。
+今日项目维持**高强度吞吐**：24 小时内 Issues 与 PR 合计更新 **65 条**（Issues 18 / PRs 47），社区提交侧十分活跃。但处理侧明显滞后——PR 待合并 **36 条**、已合并或关闭仅 **11 条**（处理率 23.4%），Issues 关闭率 11.1%（2/18），呈现典型的**"提交快、评审慢"积压形态**。
+
+质量信号值得警惕：新开 Bug 中至少 **3 条属高影响回归**（#9061 存储膨胀 30 倍、#8991 飞书通道失联 14 分钟、#9060 会话加载失败），其中两条直接指向 `2.3.1-beta.2`，而该版本今日仍在 Release Duty 安装验证中（#9045）。
+
+正面信号是**企业级采用与外部贡献者活跃度上升**：#8959 带来企业版上游整合的技术评审诉求（唯一获得 👍 的 Issue），同时单一外部贡献者 @passionworkeer 提交的 8 个小型修复 PR 仍在排队等待评审。
+
+**活跃度评估：高活跃 / 中等健康度**——输入旺盛，但评审带宽与 beta 质量收敛是当前两个主要风险点。
 
 ---
 
 ## 2. 版本发布
 
-### v2.3.1-beta.2（Beta）
-
-发布页：https://github.com/agentscope-ai/QwenPaw/releases/tag/v2.3.1-beta.2
-
-**更新内容（可见部分）：**
-
-| 类型 | 变更 | PR |
-|---|---|---|
-| fix(plugins) | RPC 请求处理器中记录未处理错误 | [#8818](https://github.com/agentscope-ai/QwenPaw/pull/8818) |
-| fix(console) | 修复工具配置刷新循环 | [#8862](https://github.com/agentscope-ai/QwenPaw/pull/8862) |
-| test | 阻止测试资源泄漏（日志截断，细节不可见） | — |
-
-**破坏性变更：** 从可见变更集判断，本版本为纯 bugfix 级 Beta，不涉及配置格式、API 签名或数据迁移变更。
-
-**迁移注意事项：**
-- 本版本仍为 **Beta**，建议仅在预发布环境验证，不建议直接替换生产通道。
-- 发布后自动生成安装验证 Issue [`#9045`](https://github.com/agentscope-ai/QwenPaw/issues/9045)，截止时间 **2026-12-03 12:36 UTC**（发布后 4 小时），要求四平台四项检查全绿才算通过，当前 Issue 状态为 OPEN 且尚无评论，说明验证仍在进行中或未收敛。
-- 用户 [`#9035`](https://github.com/agentscope-ai/QwenPaw/issues/9035) 已在 `2.3.1b2` 上报告一个 **明文 HTTP 场景回归**：在非 loopback 主机通过 `http://<host>:8088` 打开 Console，并且在上一轮对话尚未结束时发送消息，会因 `crypto.randomUUID is not a function` 报错无法发送。该问题已在当日关闭，升级前建议确认其修复是否已进入下一个 beta。
+今日**无新版本发布**。`v2.3.1-beta.2` 仍处于 Release Duty 安装验证阶段（[#9045](https://github.com/agentscope-ai/QwenPaw/issues/9045)，由 github-actions[bot] 于 2026-12-03 创建，截止 2026-12-03 12:36 UTC）。值得注意的是，README 截图刷新 PR [#9066](https://github.com/agentscope-ai/QwenPaw/pull/9066) 已引用 `v2.3.1b3` 界面，暗示 **b3 已在筹备中**。
 
 ---
 
 ## 3. 项目进展
 
-过去 24 小时 PR 侧合计 **12 条合并/关闭**，另有 2 条被包含进 v2.3.1-beta.2 的修复进入主干。主要推进方向如下：
+今日已合并/关闭的 PR 共 11 条（展示区可见 3 条），主要推进两条主线：
 
-**① Creator / video_memory 解析健壮性修复链（已形成完整闭环）**
-
-这是今日最系统的一组推进——一批同源 Bug 已配齐对应 fix PR，全部为 `size/XS ~ S` 的小颗粒改动，合并风险低：
-
-| Issue | Fix PR | 内容 |
+| PR | 内容 | 价值 |
 |---|---|---|
-| [#8890](https://github.com/agentscope-ai/QwenPaw/issues/8890) | [#8974](https://github.com/agentscope-ai/QwenPaw/pull/8974) | OpenAI 兼容模型发现支持 `max_input_tokens`，修正上下文窗口误判为 128k |
-| [#8914](https://github.com/agentscope-ai/QwenPaw/issues/8914) | [#8915](https://github.com/agentscope-ai/QwenPaw/pull/8915) | `_find_balanced_json()` 校验括号平衡有效性，避免前置散文括号导致解析失败 |
-| [#8916](https://github.com/agentscope-ai/QwenPaw/issues/8916) | [#8917](https://github.com/agentscope-ai/QwenPaw/pull/8917) | `extract_json()` 改为扫描最长合法 JSON，容忍前后散文中的杂散括号 |
-| [#8930](https://github.com/agentscope-ai/QwenPaw/issues/8930) | [#8932](https://github.com/agentscope-ai/QwenPaw/pull/8932) | `plan_segments()` 将折叠后的短尾段限制在 `max_scene_sec` 内 |
-| [#8931](https://github.com/agentscope-ai/QwenPaw/issues/8931) | [#8933](https://github.com/agentscope-ai/QwenPaw/pull/8933) | `merged_graph_payload()` 对 null / 非字符串的 root themes 做类型转换与空值防护 |
+| [#9064](https://github.com/agentscope-ai/QwenPaw/pull/9064) | `fix(chats)`: 迁移时仅保留最终 legacy runtime 边界，回收历史快照 | 直接削减 legacy 迁移的冗余快照，是今日存储膨胀问题（#9061）的同向缓解动作 |
+| [#9042](https://github.com/agentscope-ai/QwenPaw/pull/9042) | `fix(console)`: PawApps 启动完成后重试打开 | 修复控制台应用启动竞态，改善首屏体验 |
+| [#9066](https://github.com/agentscope-ai/QwenPaw/pull/9066) | `docs`: 五语 README 同步更新 Console 截图至 v2.3.1b3 | 文档一致性维护 |
 
-> 分析：这 5 组全部由同一贡献者 [@passionworkeer](https://github.com/passionworkeer) 自提自修，共同根因是"LLM 输出内容 + 前后夹带散文"时的解析容错不足，属于典型的长尾健壮性债务清理。**建议维护者打包优先 review，这是当前投入产出比最高的一批合并项。**
+同时今日关闭了 2 条长期 Issue：[#6283](https://github.com/agentscope-ai/QwenPaw/issues/6283)（会话上下文自动附加真实时间，挂起 137 天）与 [#9002](https://github.com/agentscope-ai/QwenPaw/issues/9002)（decision-model provider 硬白名单导致静默降级）。**长尾 Issue 开始被清理，是维护者重新分配评审注意力的积极信号。**
 
-**② 通道协议层稳定性（贡献者 @sdxwmlyl 连发 3 条）**
-
-| PR | 内容 |
-|---|---|
-| [#9027](https://github.com/agentscope-ai/QwenPaw/pull/9027) | 在触发容量错误前回收泄漏的 ACTIVE 路由——长驻 channel worker 在回复失败（平台错误 / worker 重启 / WebSocket 断开）后路由永不释放，累积后导致 worker 停止接收消息 |
-| [#9055](https://github.com/agentscope-ai/QwenPaw/pull/9055) | 微信通道超长行改为在**句子边界**切分，避免一句话被从中间劈开 |
-| [#9054](https://github.com/agentscope-ai/QwenPaw/pull/9054) | 修复 `QWENPAW_CORS_ORIGINS` 经 Web UI / CLI 持久化后不生效的问题（对应 [#8374](https://github.com/agentscope-ai/QwenPaw/issues/8374)） |
-
-> 其中 **#9027 与 #8991（飞书通道 14 分钟失联）根因高度吻合**，是今日最值得优先 review 的一条 PR。
-
-**③ Console 体验修复**
-
-- [#9033](https://github.com/agentscope-ai/QwenPaw/pull/9033)：为侧边栏会话切换与过期提交加保护，修复预加载阶段绕开过渡态导致的状态错乱（关联 [#8817](https://github.com/agentscope-ai/QwenPaw/issues/8817) 第一阶段）。
-- [#8608](https://github.com/agentscope-ai/QwenPaw/pull/8608)：允许编辑默认 agent（PUT API 本已支持，仅前端入口被错误禁用），让单 agent 安装场景可用。**该 PR 自 2026-11-06 挂起至今，已近 4 周，建议本周内处理。**
-
-**④ 本地模型栈（大特性，长期未合）**
-
-[@LXD-8](https://github.com/LXD-8) 的三段式联合 PR `#8649 → #8647 → #8648`（llama.cpp GPU 控制 + 托管 MLX 引擎 + Console 本地引擎/GPU/自动更新面板）今日全部有新活动，但**自 2026-11-09 起仍全部 OPEN**，累计规模达 XXL。这是路线图中最重的一块，建议维护者给出明确的 review 排期或拆分合并路径。
-
-**整体推进评估：** 今日属于"修复密度高、合并产出中等"的一天。12 条合并/关闭主要来自 Bug 收敛，无重大 feature 落地；下一阶段增益取决于 #9027 与 Creator 修复链的合并速度。
+**整体推进度评估：中等偏弱。** 已合并项集中在快照/文档/前端重试等"修补型"改动；36 条待合并 PR 中不乏功能性修复（如 [#8615](https://github.com/agentscope-ai/QwenPaw/pull/8615) 网关上下文溢出识别、[#8825](https://github.com/agentscope-ai/QwenPaw/pull/8825) provider 禁用回退），其积压正在延迟净收益的兑现。
 
 ---
 
 ## 4. 社区热点
 
-按评论数与讨论密度排序：
+**① [#8959](https://github.com/agentscope-ai/QwenPaw/issues/8959) 企业版 Platform-Worker 上游整合建议** — 5 评论 / 👍2（今日唯一有正面反应的 Issue，创建于 11-27，持续发酵）
+基于 `v2.2.2.post1` 的企业版已在实际项目落地，作者明确提出四个诉求：哪些改动适合上游、哪些保持独立扩展、**是否需要补充通用扩展接口**、PR 如何拆分。背后是**商业化部署方希望降低 fork 维护成本**的典型诉求，涉及架构层面的扩展点设计，建议维护团队给出正式回应。
 
-**① [#9056](https://github.com/agentscope-ai/QwenPaw/issues/9056) — "当前版本越来越卡了，在 NAS 运行操作非常不顺畅"（2 评论，OPEN）**
-用户反馈新版本在 NAS 环境响应明显劣化，怀疑是"功能太多占用内存"。这是今日**最贴近真实部署场景的抱怨**，背后诉求是：功能扩张期需要给低配 / ARM / NAS 场景留下可裁剪的配置或官方资源基线，而不是单纯堆功能。建议维护者要求提供内存 / CPU 采样数据，同时评估是否需要引入"轻量模式"。
+**② [#9056](https://github.com/agentscope-ai/QwenPaw/pull/9056) 「当前版本越来越卡」** — 5 评论
+NAS 用户反馈新版操作不顺畅，怀疑功能膨胀导致内存占用上升。与 [#9061](https://github.com/agentscope-ai/QwenPaw/issues/9061)（存储 30 倍膨胀）共同指向**轻量自托管场景的资源回归**，可能是同一批架构变更的不同侧面。
 
-**② [#8979](https://github.com/agentscope-ai/QwenPaw/issues/8979) — chats.json 没有注册任何聊天，会话文件被遗弃（3 评论，OPEN）**
-`chats.json` 注册表为空，但磁盘上残留 1 个未被处理的 session 文件。这类**元数据与落盘状态不一致**的问题修复成本低但影响面广（会话丢失 / 僵尸数据累积），是今日 Open 状态中讨论最热的稳定性 Issue。
+**③ [#8184](https://github.com/agentscope-ai/QwenPaw/issues/8184) Doom-loop gate 误杀合法轮询** — 5 评论（已挂起 53 天）
+看门狗无法区分"agent 卡死重复"与"按任务指令等待长时后台任务"，且终止后 cron 仍记录成功。属于**长任务自动化的信任问题**，与 #5101、#7775 构成同一主题簇。
 
-**③ [#9019](https://github.com/agentscope-ai/QwenPaw/issues/9019) — 能否接入国产决策模型 zleap（3 评论，OPEN）**
-需求非常直接：希望 QwenPaw 支持更多国产推理 / 决策模型后端。结合 #8890、#8615 这两条 provider 层的修复可看出，**多 provider 兼容性正是当前用户扩张的主要瓶颈之一**。
+**④ [#9061](https://github.com/agentscope-ai/QwenPaw/issues/9061) 升级后 transcript 膨胀约 30 倍** — 2 评论（当日新开）
+203 MB 的 `history.db` 迁移后变成 6.0 GB，单会话 5.7 GB。这是**生产实例升级的阻断级问题**，且与 #9060（旧消息游标 400）同源，均出自 per-chat transcript 存储改造。
 
-**④ [#9043](https://github.com/agentscope-ai/QwenPaw/issues/9043) — PPT SKILL 缺少限制，导致正在编辑的其他 PPT 退出（1 评论，OPEN）**
-中文用户报告：AI 在无 LibreOffice 环境下会自行生成 PowerShell 脚本来操作 PPT，进而影响用户正在编辑的其他文档。这是一个**具有数据丢失风险的 Skill 权限边界问题**，虽然是 1 评论，但严重度高于其热度。
-
-**⑤ PR [#8376](https://github.com/agentscope-ai/QwenPaw/pull/8376) — PowerContext 记忆后端（XXXL，首次贡献者，OPEN 超 6 周）**
-体量最大的记忆层特性 PR，今日再次有新活动。长期 OPEN 本身正在成为社区关注的隐性信号。
+**⑤ PR 侧**：[#8934](https://github.com/agentscope-ai/QwenPaw/pull/8934)（size/XXL，媒体省略与大截图保留，Under Review）与 [#8825](https://github.com/agentscope-ai/QwenPaw/pull/8825)（size/L，provider 禁用回退）为当前体量最大、影响面最广的待评审项。
 
 ---
 
 ## 5. Bug 与稳定性
 
-按严重程度排列（P0 数据/服务中断 → P3 边缘情况）：
+今日新报/活跃 Bug 按严重度排列：
 
-### 🔴 高
-
-**1. [#8991](https://github.com/agentscope-ai/QwenPaw/issues/8991) 飞书通道在服务端轮换长连接后彻底失联**
-2026-11-30 03:32 UTC 飞书轮换长连接后，通道**再未恢复**：主进程健康、Console 正常、agent 正常执行任务，但所有飞书回复返回 `CHANNEL_NOT_CONNECTED`，worker 侧无任何重连日志或告警，持续约 14 分钟需人工介入。当晚此前已轮换三次且均在 2–8 秒内自动重连成功，说明是**特定竞态路径缺失**。
-→ **Fix 状态：** 无直接关联 PR，但 [#9027](https://github.com/agentscope-ai/QwenPaw/pull/9027)（回收泄漏 ACTIVE 路由）大概率命中同一根因，建议串起来看。
-
-**2. [#9004](https://github.com/agentscope-ai/QwenPaw/issues/9004) 仅含工具调用块的助手回复被当纯文本投递，工具从未执行**
-当模型回复只包含 tool-call 块、不含任何文本内容时，原始 tool-call 标记被当作普通文本发到聊天通道，工具完全未执行。这是**核心 agent 执行链路的解析缺陷**，会直接导致自动化任务静默失败。
-→ **Fix 状态：** 暂无可见 PR，建议提升优先级。
-
-**3. [#9043](https://github.com/agentscope-ai/QwenPaw/issues/9043) PPT SKILL 缺少限制，导致正在编辑的其他 PPT 退出**
-用户环境普遍没有 LibreOffice，AI 会自行编写 PowerShell 脚本操作 PPT，缺乏对用户已打开文档的保护约束，存在**未保存数据丢失风险**。
-→ **Fix 状态：** 暂无 PR。
-
-### 🟠 中
-
+### P0 — 数据与可用性
 | Issue | 问题 | Fix PR |
 |---|---|---|
-| [#9026](https://github.com/agentscope-ai/QwenPaw/issues/9026) | skill-pool 文件 mtime 早于 1980 时，ZIP 写入抛 `ValueError`，整个备份任务失败（原数据本身可存储，只需 clamp 时间戳） | ❌ 无 |
-| [#9025](https://github.com/agentscope-ai/QwenPaw/issues/9025) | 项目名含 glob 模式字符（`[lang]` / `#docs` / `!notes`）时，Mission 误报 Git 排除规则"已就绪"，但 `git check-ignore` 实际退出码为 1 | ❌ 无 |
-| [#8979](https://github.com/agentscope-ai/QwenPaw/issues/8979) | `chats.json` 注册表为空，残留 session 文件未被处理 | ❌ 无 |
-| [#9044](https://github.com/agentscope-ai/QwenPaw/issues/9044) | Windows 下 `pre-commit run mypy` 失败：`local_sandbox.py:232` 跨 `create_subprocess` 重载解包产生 10 个 `arg-type` 错误。Linux CI 全绿，导致 CONTRIBUTING.md 描述的 Windows 贡献流程对所有 Windows 贡献者失效 | ❌ 无 |
-| [#8890](https://github.com/agentscope-ai/QwenPaw/issues/8890) | OpenAI 兼容 provider 忽略 `/v1/models` 返回的 `max_input_tokens`，上下文窗口在两个方向上都判错 | ✅ [#8974](https://github.com/agentscope-ai/QwenPaw/pull/8974) |
+| [#9061](https://github.com/agentscope-ai/QwenPaw/issues/9061) | `2.3.1b2` transcript store 膨胀 ~30×，203 MB → 6.0 GB（单会话 5.7 GB） | 疑似相关：[#9067](https://github.com/agentscope-ai/QwenPaw/pull/9067)（revision 改为共享字段+增量）、[#9064](https://github.com/agentscope-ai/QwenPaw/pull/9064)（已关闭，回收旧快照）。两者均未显式标注 Fixes #9061 |
+| [#8991](https://github.com/agentscope-ai/QwenPaw/issues/8991) | 飞书长连接轮换后彻底失联 14 分钟，worker 零重连日志，全部回复 `CHANNEL_NOT_CONNECTED` | **无直接 fix**。[#9065](https://github.com/agentscope-ai/QwenPaw/pull/9065) 处理 remote-access 凭证丢失重试，方向相近但通道不同 |
 
-### 🟡 低（解析器边缘情况，均为同源问题，已配齐修复）
+### P1 — 功能错误 / 静默失败
+| Issue | 问题 | Fix PR |
+|---|---|---|
+| [#9060](https://github.com/agentscope-ai/QwenPaw/issues/9060) | `2.3.1b2` 旧消息 id 分页返回 400 `Invalid history cursor`，移动端 Web App 会话加载失败 | 无 |
+| [#9004](https://github.com/agentscope-ai/QwenPaw/issues/9004) | 仅含 tool-call、无文本的回复被当作纯文本下发，**工具从未执行**（静默错误行为） | 无直接 fix；[#8907](https://github.com/agentscope-ai/QwenPaw/pull/8907) 修正空文本块提取，疑为相关前置 |
+| [#9005](https://github.com/agentscope-ai/QwenPaw/issues/9005) | 插件热重载后，该插件工具在本轮内全部不可用（跨插件 generation 失效） | 无 |
+| [#8184](https://github.com/agentscope-ai/QwenPaw/issues/8184) | Doom-loop gate 误杀合法轮询，cron 记录假成功 | 无（积压 53 天） |
+| [#7775](https://github.com/agentscope-ai/QwenPaw/issues/7775) | 达到 `max_iters` 时无最终答案、无警告，最终强制收尾调用被抢占 | 无（积压 80 天） |
 
-[#8906](https://github.com/agentscope-ai/QwenPaw/issues/8906)（`_first_text_in_list()` 遇到前导空文本块返回空串，丢弃真实回答）、[#8910](https://github.com/agentscope-ai/QwenPaw/issues/8910)（`_schema_permits_string()` 忽略 `allOf`）、[#8914](https://github.com/agentscope-ai/QwenPaw/issues/8914)、[#8916](https://github.com/agentscope-ai/QwenPaw/issues/8916)、[#8930](https://github.com/agentscope-ai/QwenPaw/issues/8930)、[#8931](https://github.com/agentscope-ai/QwenPaw/issues/8931)、[#8904](https://github.com/agentscope-ai/QwenPaw/issues/8904)（`json_pointer` 负索引静默写入错误元素）、[#8908](https://github.com/agentscope-ai/QwenPaw/issues/8908)（null keyword 被变成字符串 `"None"`）。
+### P2 — 安装 / 开发体验 / UI
+| Issue | 问题 | Fix PR |
+|---|---|---|
+| [#8987](https://github.com/agentscope-ai/QwenPaw/issues/8987) | 官方安装脚本在 PyPI 镜像连通性检查处静默挂死（腾讯云 CVM） | 无 |
+| [#9044](https://github.com/agentscope-ai/QwenPaw/issues/9044) | Windows 下 `pre-commit run mypy` 报 10 个 `arg-type` 错误，Linux CI 全绿导致长期漏检 | ✅ [#9049](https://github.com/agentscope-ai/QwenPaw/pull/9049)（Under Review） |
+| [#8993](https://github.com/agentscope-ai/QwenPaw/issues/8993) | legacy 插件生命周期集成测试在 Windows 超时（`timeout=30`） | 无 |
+| [#9063](https://github.com/agentscope-ai/QwenPaw/issues/9063) | 工具卡片执行中标题行高度跳动，聊天内容上下抖动 | 无 |
+| [#9056](https://github.com/agentscope-ai/QwenPaw/issues/9056) | 新版在 NAS 上明显卡顿，疑内存占用上升 | 无 |
 
-其中 #8906 / #8910 / #8904 / #8908 **四条仍无对应 PR**，是这一批修复链中的缺口。
-
-### ✅ 今日已关闭
-
-[#8956](https://github.com/agentscope-ai/QwenPaw/issues/8956)（Creator App 测试红屏：共享 recovery budget 重复触发终态强制步骤）、[#8844](https://github.com/agentscope-ai/QwenPaw/issues/8844)（Console 消息列表不可键盘聚焦，方向键 / PageUp/PageDown 无法滚动对话）、[#9030](https://github.com/agentscope-ai/QwenPaw/issues/9030)（聊天框排版异常）、[#8978](https://github.com/agentscope-ai/QwenPaw/issues/8978)（Desktop 外链按钮 `window.open` 未迁移到 `openExternalLink`）、[#9035](https://github.com/agentscope-ai/QwenPaw/issues/9035)（明文 HTTP 下 `crypto.randomUUID` 报错）。
+**稳定性小结**：`2.3.1-beta.2` 已暴露存储膨胀 + 历史分页两类数据层回归，建议在 b3 发布前作为**阻断项**收敛；飞书通道失联缺少重连兜底与可观测日志，属生产环境风险敞口。
 
 ---
 
 ## 6. 功能请求与路线图信号
 
-| 需求 | Issue | 关联 PR / 判断 |
+| 诉求 | 来源 | 纳入可能性判断 |
 |---|---|---|
-| **接入国产决策模型 zleap** | [#9019](https://github.com/agentscope-ai/QwenPaw/issues/9019) | 当前无对应 PR，但 provider 层正在活跃修复（#8974 / #8615），说明多 provider 扩展是被认可的方向。纳入下一版本的概率**中等**——取决于是否走通用 OpenAI 兼容适配而非定制集成。 |
-| **tool_results offloader 缓存定期清理** | [#9039](https://github.com/agentscope-ai/QwenPaw/issues/9039) | 问题描述精准：`cleanup_expired()` 目前仅在 `QwenPawAgent.close()` 调用，长驻 agent 数周不关闭会让 `offload_retention_days` 形同虚设。改动面小、价值明确，**高概率进入下一版本**。建议直接关联到 #9038 一起做。 |
-| **浏览器截图输出目录可配置 + TTL 清理** | [#9038](https://github.com/agentscope-ai/QwenPaw/issues/9038) | 当前 `persist_screenshot_async()` 无条件写入 `get_tool_base_dir()`，UI 验证类部署会产生大量堆积。与 #9039 同作者、同主题，**很可能合并为一组"资源生命周期管理"改动**。 |
-| **本地模型完整栈**（llama.cpp GPU / 托管 MLX / Console 控制面板） | [#8649](https://github.com/agentscope-ai/QwenPaw/pull/8649) → [#8647](https://github.com/agentscope-ai/QwenPaw/pull/8647) → [#8648](https://github.com/agentscope-ai/QwenPaw/pull/8648) | 代码已就绪且声明了合并顺序，是**规模最大的下一版本候选特性**，卡在 review 带宽而非设计。 |
-| **PowerContext 记忆后端与 Artifact API** | [#8376](https://github.com/agentscope-ai/QwenPaw/pull/8376) | 记忆层是 agent 长期价值的核心，但 PR 体量 XXXL 且为首次贡献者提交，review 成本高。 |
-| **per-channel 工具调用紧凑展示** | [#8610](https://github.com/agentscope-ai/QwenPaw/pull/8610) | 解决 IM 场景中 tool call 占多行的体验问题，提供 `full` / `name_only` / `compact` 三档。改动局部、向后兼容（默认 `full`），**具备较快合入条件**。 |
+| **企业版扩展接口 / Platform-Worker 上游化** | [#8959](https://github.com/agentscope-ai/QwenPaw/issues/8959)（👍2，5 评论） | 中高。已有可运行实现，缺的只是拆分与接口约定，是低成本高回报的上游吸收机会 |
+| **云端多用户托管版** | [#9059](https://github.com/agentscope-ai/QwenPaw/issues/9059) | 低（短期）。与当前单实例架构差距较大，但与企业版诉求形成同一商业方向 |
+| **长任务 / Agent Loop 稳定性优化** | [#5101](https://github.com/agentscope-ai/QwenPaw/issues/5101) + [#8184](https://github.com/agentscope-ai/QwenPaw/issues/8184) + [#7775](https://github.com/agentscope-ai/QwenPaw/issues/7775) | 高。三条独立 Issue 指向同一机制缺陷（迭代预算、看门狗判定、收尾保障），具备打包成"长任务可靠性"里程碑的条件 |
+| **资源占用轻量化** | [#9056](https://github.com/agentscope-ai/QwenPaw/issues/9056) + [#9061](https://github.com/agentscope-ai/QwenPaw/issues/9061) | 高。已由 #9064/#9067 从存储侧开始动手，内存侧尚无对应 PR |
+| **飞书富媒体消息解析** | [#9029](https://github.com/agentscope-ai/QwenPaw/pull/9029)（location 消息转可读文本） | 高。PR 已就绪，补齐通道能力拼图 |
+| **会话上下文注入真实时间** | [#6283](https://github.com/agentscope-ai/QwenPaw/issues/6283)（今日关闭） | 已进入落地轨道，长会话日期混淆问题有望解决 |
 
 ---
 
 ## 7. 用户反馈摘要
 
-**痛点一：性能与资源占用（NAS / 低配场景）**
-> "当前版本越来越卡了，在 nas 运行操作非常不顺畅，没有之前的版本那么流畅了，是不是因为功能太多占据太大内存的原因？" —— [#9056](https://github.com/agentscope-ai/QwenPaw/issues/9056)
+**使用场景分布**：NAS / 家庭自托管、腾讯云 CVM 等轻量云主机、企业内生产部署、飞书作为主力 IM 通道、移动端 Platform Web App。
 
-功能快速扩张期，轻量部署场景开始承压。这是**"功能丰富度"与"可运行门槛"之间张力的典型信号**，长期看需要官方的资源基线或裁剪方案。
+**真实痛点**：
+- **"越升级越重"** — NAS 用户明确对比新旧版本流畅度，将卡顿归因于功能堆叠带来的内存膨胀（#9056）。轻量自托管是 QwenPaw 的差异化阵地，性能回归的感知成本很高。
+- **升级即事故** — 长期运行实例升级到 b2 后磁盘从 203 MB 涨到 6 GB（#9061），且旧会话直接打不开（#9060）。用户对 **beta 版本的迁移安全性**信任受损。
+- **通道可靠性焦虑** — 飞书轮换当晚前三次都 2–8 秒自愈，第四次却 14 分钟无日志、无重连、需人工介入（#8991）。用户要的不只是修复，更是**可观测性与自愈能力**。
+- **静默错误最难排查** — 工具调用被当作文本发给用户（#9004）、doom-loop 误杀后 cron 记假成功（#8184）、`max_iters` 耗尽无任何提示（#7775）——三者共同点是**用户看不到失败**。
+- **Windows 贡献者门槛** — 文档承诺的 pre-commit 门禁在 Windows 上直接失败（#9044、#8993），Linux CI 全绿掩盖了问题，对新人贡献者不友好。
 
-**痛点二：Windows 贡献者体验断裂**
-> `pre-commit run mypy` 在 Windows 上对每个贡献者都是坏的，而 Linux CI 是绿的。 —— [#9044](https://github.com/agentscope-ai/QwenPaw/issues/9044)
-
-CONTRIBUTING.md 承诺的流程与实际不符，这类"文档与现实的落差"对新贡献者劝退效应很强，修复成本却很低（类型注解收敛）。
-
-**痛点三：Skill 权限边界不清**
-> 使用 QwenPaw 编辑 PPT 时，一般用户电脑不会有 LibreOffice，所以 AI 经常会写一段 PowerShell 脚本……导致正在编辑的其他 PPT 退出。 —— [#9043](https://github.com/agentscope-ai/QwenPaw/issues/9043)
-
-用户接受 AI 自主寻找替代方案（写脚本），但**不能接受它影响用户当前的文档状态**。诉求是 Skill 层面的资源独占 / 只读保护声明。
-
-**痛点四：跨平台桌面端细节**
-[#8978](https://github.com/agentscope-ai/QwenPaw/issues/8978)（"发布插件"按钮点击无反应）与 [#8844](https://github.com/agentscope-ai/QwenPaw/issues/8844)（无鼠标环境下无法滚动对话）反映了同类问题：**Web 实现与 Electron/Desktop 打包环境之间的行为差异，以及可访问性覆盖不足**。两者今日均已关闭，属于正向信号。
-
-**满意度侧写：** 今日可见的用户反馈以缺陷报告为主，无正面评价样本；但从多条 Issue 被快速关闭（5/26）、以及 #9045 自动安装验证流程的存在来看，**发布质量门禁与响应速度是项目的确定性优势**。
+**满意面**：企业用户愿意投入工程资源做上游整合（#8959），说明核心架构的可扩展性与实际生产价值获得认可；外部贡献者持续提交高质量小修复（@passionworkeer 单日 8 个 PR 在队列中），社区黏性良好。
 
 ---
 
-## 8. 待处理积压（需维护者关注）
+## 8. 待处理积压
 
-### 长期 OPEN 的重要 PR
-
-| PR | 创建距今 | 规模 | 状态说明 | 建议 |
-|---|---|---|---|---|
-| [#7880](https://github.com/agentscope-ai/QwenPaw/pull/7880) feat(plugins): escalation-only 工具策略钩子 | **约 11 周**（2026-09-19） | XL | 描述中已声明"ready for maintainer review，实现 / 回归 / 单测均已完成" | 这是积压时间最长的 ready 状态 PR，**应给出明确结论（合入或说明阻碍）**，否则对贡献者是负向信号 |
-| [#7973](https://github.com/agentscope-ai/QwenPaw/pull/7973) fix(agents): 从被拒媒体 URL 恢复 | **约 10 周**（2026-09-24） | M | 修复 provider 返回 HTTP 400 媒体 URL 无效后，整个会话每轮都失败的死循环 | 属于真实用户阻塞场景，应优先于新特性排期 |
-| [#8376](https://github.com/agentscope-ai/QwenPaw/pull/8376) feat(memory): PowerContext | **约 6 周**（2026-10-22） | XXXL | 首次贡献者提交，长期 OPEN | 建议主动拆分或指定 reviewer 对接，避免大型特性因体量被无限搁置 |
-| [#8647](https://github.com/agentscope-ai/QwenPaw/pull/8647) / [#8648](https://github.com/agentscope-ai/QwenPaw/pull/8648) / [#8649](https://github.com/agentscope-ai/QwenPaw/pull/8649) | **约 4 周**（2026-11-09） | L~XXL | 三段式依赖链，需按序合并 | 建议先 review 链头的 #8649 并给出结论，否则后两个无法推进 |
-| [#8608](https://github.com/agentscope-ai/QwenPaw/pull/8608) fix(console): 允许编辑默认 agent | **约 4 周**（2026-11-06） | S | 小改动、后端 API 已支持，仅放开前端入口 | **低成本高收益，建议本周内合入** |
-| [#8610](https://github.com/agentscope-ai/QwenPaw/pull/8610) feat(channels): 紧凑工具调用展示 | **约 4 周**（2026-11-06） | L | 向后兼容，默认行为不变 | 可直接进入下一轮 review |
-| [#8615](https://github.com/agentscope-ai/QwenPaw/pull/8615) fix(providers): 识别网关 context-overflow 400 | **约 4 周**（2026-11-07） | XS | 极小改动，与 #8890 同类问题 | 建议与 #8974 同批处理 |
-
-### 无对应修复 PR 的开放 Bug（优先级缺口）
-
-- [#8991](https://github.com/agentscope-ai/QwenPaw/issues/8991) 飞书通道失联 —— **P0，无直接 fix**
-- [#9004](https://github.com/agentscope-ai/QwenPaw/issues/9004) 工具调用被当纯文本 —— **P0，无 fix**
-- [#9043](https://github.com/agentscope-ai/QwenPaw/issues/9043) PPT Skill 越界 —— **P0/P1，无 fix**
-- [#9025](https://github.com/agentscope-ai/QwenPaw/issues/9025) / [#9026](https://github.com/agentscope-ai/QwenPaw/issues/9026) / [#8979](https://github.com/agentscope-ai/QwenPaw/issues/8979) / [#9044](https://github.com/agentscope-ai/QwenPaw/issues/9044) —— P1/P2，均无 fix
-- [#8906](https://github.com/agentscope-ai/QwenPaw/issues/8906) / [#8910](https://github.com/agentscope-ai/QwenPaw/issues/8910) / [#8904](https://github.com/agentscope-ai/QwenPaw/issues/8904) / [#8908](https://github.com/agentscope-ai/QwenPaw/issues/8908) —— P3，作者已修复同批其他问题，这四条是遗留缺口
-
-### 发布验证跟踪
-
-- [#9045](https://github.com/agentscope-ai/QwenPaw/issues/9045) **v2.3.1-beta.2 安装验证（Release Duty）** —— 截止时间为 2026-12-03 12:36 UTC，当前 **0 评论、状态 OPEN**。应确认该 Issue 是否已逾期未完成四平台验证；若超时未收口，建议在下一版本发布前补齐流程并记录原因。
-
----
-
-## 附：项目健康度速评
-
-| 维度 | 今日读数 | 评估 |
+### 长期未闭环 Issue
+| Issue | 挂起时长 | 说明 |
 |---|---|---|
-| Issue 周转 | 更新 26 / 关闭 5（19%） | 正常 |
-| PR 周转 | 更新 50 / 合并关闭 12（24%） | 偏低，**待合并 38 条构成压力** |
-| 回归修复速度 | 5 条回归类 Issue 当日关闭 | 良好 |
-| 高质量配对的修复 | 5 组 issue↔PR 精准对应 | 良好 |
-| 长期停滞风险 | 8 条 PR 挂起 > 4 周，最长 11 周 | **需干预** |
-| 发布流程 | Beta 发布 + 自动安装验证 Issue | 规范，但 #9045 尚未收口 |
+| [#5101](https://github.com/agentscope-ai/QwenPaw/issues/5101) Agent Loop 长任务稳定性优化 | **176 天**（2026-06-11） | 与今日仍活跃的 #8184、#7775 同源，建议合并为一个 tracking issue 统一收口 |
+| [#7775](https://github.com/agentscope-ai/QwenPaw/issues/7775) `max_iters` 耗尽无最终答案 | 80 天 | 用户可见的静默失败，缺 fix PR |
+| [#8184](https://github.com/agentscope-ai/QwenPaw/issues/8184) Doom-loop gate 误判 | 53 天 | 今日仍有更新，讨论未收敛 |
 
-**一句话结论：** QwenPaw 处于高频迭代与广泛兼容性打磨并行的阶段，Bug 收敛机制运转良好；当前最主要的风险不是问题发现能力，而是 **PR review 带宽**——38 条待合并、8 条长期停滞，正在成为特性和修复落地的实际瓶颈。
+### 待评审 PR（评审带宽瓶颈）
+| PR | 等待时长 | 说明 |
+|---|---|---|
+| [#8615](https://github.com/agentscope-ai/QwenPaw/pull/8615) 网关上下文溢出 400 识别 | **27 天**（Under Review） | 影响所有 OpenAI 兼容网关用户，长期 Under Review 易流失贡献者 |
+| [#8825](https://github.com/agentscope-ai/QwenPaw/pull/8825) provider 禁用时回退全局默认（size/L） | 15 天 | 修复 chat 执行、模型指示器、`/model` 命令多处失败 |
+| [#8934](https://github.com/agentscope-ai/QwenPaw/pull/8934) 媒体省略与大截图保留（size/XXL） | 8 天 | 体量大，需专门评审窗口 |
+| **@passionworkeer 的 8 个 size/XS–S 修复**（[#8974](https://github.com/agentscope-ai/QwenPaw/pull/8974)、[#8933](https://github.com/agentscope-ai/QwenPaw/pull/8933)、[#8932](https://github.com/agentscope-ai/QwenPaw/pull/8932)、[#8917](https://github.com/agentscope-ai/QwenPaw/pull/8917)、[#8915](https://github.com/agentscope-ai/QwenPaw/pull/8915)、[#8911](https://github.com/agentscope-ai/QwenPaw/pull/8911)、[#8909](https://github.com/agentscope-ai/QwenPaw/pull/8909)、[#8907](https://github.com/agentscope-ai/QwenPaw/pull/8907)、[#8905](https://github.com/agentscope-ai/QwenPaw/pull/8905)） | 8–9 天 | 均为边界条件加固（null 处理、JSON 解析、schema `allOf`、RFC 6901 索引），单条成本低、合并收益明确，**建议批量集中评审以快速清空队列** |
+
+### 维护者行动建议
+1. **阻断项优先**：#9061 / #9060 与 `2.3.1-beta.3` 发布绑定，需明确 #9067 是否覆盖该场景。
+2. **批量清队**：9 个外部小修复 PR 可一次性 review，直接改善贡献者留存。
+3. **统一收口**：#5101 / #7775 / #8184 合并为"长任务可靠性"tracking，避免同类问题散落。
+4. **正式回应 #8959**：企业版上游化是当前唯一的架构级路线图输入，宜给出明确取舍标准。
 
 </details>
 
 <details>
 <summary><strong>hermes-agent</strong> — <a href="https://github.com/NousResearch/hermes-agent">NousResearch/hermes-agent</a></summary>
 
-# hermes-agent 项目动态日报（2026-12-04）
+# Hermes Agent 项目日报 · 2026-12-04
 
-> 数据窗口：截至 2026-12-03 的过去 24 小时；样本为评论数最多的 30 条 Issue 与 20 条 PR。PR 评论数在给定数据中缺失，因此 PR 侧主要按变更范围和潜在影响分析，无法精确按讨论热度排序。
+> 数据窗口：过去 24 小时（截至 2026-12-04）｜数据源：GitHub Issues / PRs / Releases
+> 数据说明：PR 列表中的评论数字段为 `undefined`，因此 PR 部分改按“关闭状态 + 更新时效 + 变更主题”排序，不打评论量排名。
+
+---
 
 ## 1. 今日速览
 
-项目今日维持高强度运转：24 小时内 **425 条 Issue、500 条 PR 更新**，但 **0 个新版本发布**。Issue 侧新开/活跃 337 条、关闭 88 条，关闭率约 **20.7%**；PR 侧待合并 338 条、已合并/关闭 162 条，处理率约 **32.4%**，评审队列压力明显。讨论高度集中在**会话状态、上下文压缩与网关性能**，最高热 Issue [#143379](https://github.com/NousResearch/hermes-agent/issues/143379) 有 112 条评论，约为第二名的 4.9 倍。Top30 Issue 中仅 4 条已关闭，说明高讨论条目多为长期未决的架构或稳定性问题。整体健康度：**活跃度和工程吞吐高，但 P2 级会话/网关缺陷与 338 条待合并 PR 是当前主要风险**。
+1. 项目处于**极高吞吐状态**：24 小时内 Issues 更新 365 条、PR 更新 500 条，合计触达 865 个协作对象，对一个单仓 Agent 项目而言属于超大规模并发。
+2. **消化能力落后于流入速度**：Issues 关闭率 18.4%（67/365），PR 合并/关闭率 38.8%（194/500），仍有 306 个 PR 待合并，评审（review）而非开发是当前主瓶颈。
+3. 今日发布 1 个 canary 版本 `v0.23.6+canary.20261204T064749Z`，仍处 0.23.x canary 通道，说明主干在快速迭代而非冻结。
+4. 缺陷结构明显偏向**会话状态一致性与网关性能**（sessions/gateway 标签占今日热门 Issues 近半），桌面端（Desktop）与 Windows/macOS 平台问题次之。
+5. 唯一 P1 级 Issue [#157356](https://github.com/NousResearch/hermes-agent/issues/157356)（Windows 网关 `service_identity_unverified`）已关闭，当前无未决 P0/P1，**稳定性基本面健康**。
+
+---
 
 ## 2. 版本发布
 
-今日 Releases 为 **0**，无新版本、破坏性变更或迁移注意事项。
+### canary.20261204T064749Z-v0.23.6
+
+- **版本号**：`Hermes Agent v0.23.6+canary.20261204T064749Z`
+- **发布日期**：2026-12-04
+- **渠道**：canary（预发布，非稳定通道）
+- **链接**：Releases 页（tag `canary.20261204T064749Z-v0.23.6`）
+
+**可见内容**：本次 Release Notes 公开部分主要为 **Hermes Desktop 下载矩阵**（macOS Apple Silicon 提供 DMG 产物，其余平台条目在抓取数据中被截断）。发布说明正文中的构建表（`HERMES_BUILDS_TABLE`）未在数据中展开，因此**无法从现有数据确认具体功能变更、破坏性变更或迁移步骤**。
+
+**判断与建议**：
+- 标记为 canary 且时间戳精确到分钟（`T064749Z`），符合“每次主干构建自动发版”的模式，**不建议生产用户跟进**。
+- 由于 0.23.x 仍为 canary 序列，未出现 major/minor 跳跃，**暂无证据表明存在需要迁移配置的破坏性变更**；建议维护者在 canary 说明中补齐 build 表与变更摘要，否则下游（尤其 Docker 镜像用户，见 [#156311](https://github.com/NousResearch/hermes-agent/issues/156311)）难以判断是否值得升级。
+
+---
 
 ## 3. 项目进展
 
-今日样本中明确关闭的高影响项集中在平台兼容、MCP 认证、cron 多 profile 和桌面端状态展示：
+今日 194 个 PR 被合并或关闭，以下为其中**语义上最有价值**的推进（按影响面排序）：
 
-- [#157356](https://github.com/NousResearch/hermes-agent/issues/157356) **[CLOSED, P1]** Windows gateway 因 `whoami.exe` 解析到捆绑 Git 的 coreutils 而报 `service_identity_unverified`。这是今日样本中唯一 P1，已关闭，具体修复 PR 未在样本中展示。
-- [#89412](https://github.com/NousResearch/hermes-agent/issues/89412) **[CLOSED, P2]** MCP OAuth 流程对不主动返回 401 的服务器（如 Google Gmail MCP）不触发的问题已关闭。
-- [#146428](https://github.com/NousResearch/hermes-agent/issues/146428) **[CLOSED, P2]** 多 profile 下 cron 投递因 `UnscopedSecretError` 永久静默卡死的问题已关闭。
-- [#142925](https://github.com/NousResearch/hermes-agent/issues/142925) **[CLOSED, P2]** Desktop Context-usage 弹层在无常驻 agent 的会话中永久为空的问题已关闭。
-- [#147033](https://github.com/NousResearch/hermes-agent/pull/147033) **[CLOSED, P2]** `fix(kanban): reject incompatible PR review handoffs`，避免 `local-only` 任务携带 PR handoff 元数据时被错误推进到 review。
+| PR | 状态 | 推进内容 | 意义 |
+|---|---|---|---|
+| [#150270](https://github.com/NousResearch/hermes-agent/pull/150270) | CLOSED | 在全部输出面上剥离 MiniMax/Gemma 的**非对称 channel 内联思维链**（`<\|channel>thought…<channel\|>`） | 修复兼容 OpenAI 协议的第三方中转模型“把推理过程当正文吐出”的渲染污染，影响所有流式界面 |
+| [#147590](https://github.com/NousResearch/hermes-agent/pull/147590) | CLOSED | `cron` 的 `reconcile_pending` 在恢复投递前先安装 fire secret scope | 修复网关重启/崩溃后**定时任务投递目标解析失败**的隐性故障，提升 cron 可靠性 |
+| [#163826](https://github.com/NousResearch/hermes-agent/pull/163826) | CLOSED | 修复 `_should_skip_external_secret_sources()` 只对 `hermes update` 生效，导致 `hermes kanban <verb>` 提前解析 `op://` 密钥 | 消除 Kanban 命令在无密钥环境下的启动阻塞，属可用性修复 |
+| [#158295](https://github.com/NousResearch/hermes-agent/pull/158295) | CLOSED | 修复 `pytest tests/tools/` 同进程运行时 `plugins` 模块缺少 `platforms`/`web` 属性造成的 43 个错误簇 | 恢复测试套件可信度，间接改善后续 PR 的 CI 通过率 |
+| [#161691](https://github.com/NousResearch/hermes-agent/pull/161691) / [#160866](https://github.com/NousResearch/hermes-agent/pull/160866) / [#162383](https://github.com/NousResearch/hermes-agent/pull/162383) / [#163996](https://github.com/NousResearch/hermes-agent/pull/163996) | CLOSED | 插件目录 pin 更新：hermes-resetwatch 0.2.31、hermes-tripo 0.4.1、OpenMail 0.4.3，新增 video_workflow | 生态目录持续扩张，插件供给是当前增长最快的产品面 |
 
-PR 侧今日共有 **162 条合并/关闭更新**，但 Top20 样本中仅 [#147033](https://github.com/NousResearch/hermes-agent/pull/147033) 明确标记为 CLOSED，其余高影响 PR 仍在待合并状态。正在推进的重点包括：
+**整体推进评估**：今日合并集中在**可靠性补丁 + 生态目录更新**两类，缺少架构级落地。与此同时主干上新增了大量桌面端 UI 修复 PR（见下节），说明 0.23.x 阶段重心在**打磨体验与收敛债务**。
 
-- **MCP 现代化**：[#163702](https://github.com/NousResearch/hermes-agent/pull/163702) 将 `protocol: auto` 切换为 MCP 2026-07-28 `server/discover` 优先，并抽取 `policy.py`；[#163698](https://github.com/NousResearch/hermes-agent/pull/163698) 统一 MCP OAuth 到 `tools/mcp/auth/`，删除 7 个遗留模块。
-- **安全边界**：[#163681](https://github.com/NousResearch/hermes-agent/pull/163681) 阻止 Hermes 自发 turn 通过 `hermes chat -q` 合并 PR 或推送 `main`，强化“自动 turn 不能获得人类权限”的边界。
-- **桌面端与项目会话**：[#163208](https://github.com/NousResearch/hermes-agent/pull/163208) 持久化并跨设备同步项目聊天归属；[#163623](https://github.com/NousResearch/hermes-agent/pull/163623)、[#163635](https://github.com/NousResearch/hermes-agent/pull/163635) 改进工具标签、模型名和工具抽屉交互。
-- **工程效率**：[#163570](https://github.com/NousResearch/hermes-agent/pull/163570) 用 `tsrs` 替换 JS typecheck；[#163587](https://github.com/NousResearch/hermes-agent/pull/163587) 用 Oxlint 替换 ESLint；[#163576](https://github.com/NousResearch/hermes-agent/pull/163576) 将 `tests-js` 从 231s 降到 23–28s；[#163691](https://github.com/NousResearch/hermes-agent/pull/163691)、[#163660](https://github.com/NousResearch/hermes-agent/pull/163660) 清理测试 mock 与死代码。
-- **插件生态**：[#163055](https://github.com/NousResearch/hermes-agent/pull/163055) 新增 `hermes-mesh` v1.8.0；[#163154](https://github.com/NousResearch/hermes-agent/pull/163154) 升级 Cadence 1.2.0；[#163097](https://github.com/NousResearch/hermes-agent/pull/163097) 升级 aether 0.2.0；[#163697](https://github.com/NousResearch/hermes-agent/pull/163697) 新增 infer provider。
-
-整体看，项目今日在 **MCP 协议/认证重构、安全边界、桌面端体验和 CI 效率** 上推进明显，但核心会话/压缩类缺陷仍多处于讨论或待修状态。
+---
 
 ## 4. 社区热点
 
-- [#143379](https://github.com/NousResearch/hermes-agent/issues/143379) **[OPEN, P4, 112 评论]** RFC：DOC-CHAIN SUBSTRATE'S NETWORK——围绕持久记录、来源保留、压缩后可重读、治理与 compaction。虽然标签为 P4，但讨论量远超其他 Issue，说明**长会话记忆与压缩架构**是当前最大的设计共识瓶颈。
-- [#146643](https://github.com/NousResearch/hermes-agent/issues/146643) **[OPEN, P2, 23 评论]** Gateway 每次变更都重读整个 session history，数千会话时占用 1.5–2.5 个 CPU 核，Desktop 请求 30s 超时。诉求是**网关横向扩展与增量读取**。
-- [#137287](https://github.com/NousResearch/hermes-agent/issues/137287) **[OPEN, P2, 21 评论, 👍1]** Desktop transcript 随机重复、错序或丢失消息。用户核心诉求是**会话数据可信度**。
-- [#123985](https://github.com/NousResearch/hermes-agent/issues/123985) **[OPEN, P2, 20 评论]** 原地 compaction 后 Desktop 重复渲染会话最早消息，且 DB 中存在两份 display 行。与 #137287 同属会话/压缩状态一致性主题。
-- [#138836](https://github.com/NousResearch/hermes-agent/issues/138836) **[OPEN, P2, 18 评论]** Desktop/TUI Kanban 通知策略与生命周期缺口，涉及 notify/wake、compaction 连续性和持久投递。
-- [#58226](https://github.com/NousResearch/hermes-agent/issues/58226) **[OPEN, P2, 18 评论, 👍9]** Anthropic OAuth 用量把 0–1% 利用率错误显示为 100% used。点赞数最高之一，属于**计费/配额展示可信度**问题。
-- [#158538](https://github.com/NousResearch/hermes-agent/issues/158538) **[OPEN, P3, 15 评论]** Proactivity：Hermes 主动为用户安排提醒/任务，但需审批卡、安静低成本、易停止。由 `teknium1` 提出，路线图信号较强。
-- PR 侧虽无评论数，但 [#163702](https://github.com/NousResearch/hermes-agent/pull/163702)、[#163698](https://github.com/NousResearch/hermes-agent/pull/163698) 的 MCP 协议/认证重构，以及 [#163681](https://github.com/NousResearch/hermes-agent/pull/163681) 的权限边界加固，是今日最具结构影响的变更。
+### Issue 侧（按评论数）
 
-社区诉求可归纳为两点：**长会话数据必须可信，网关必须可扩展**；其次是 Windows/Desktop 跨平台体验与 cron/Kanban 自动化可靠性。
+| Issue | 评论 | 主题 | 诉求分析 |
+|---|---|---|---|
+| [#143379](https://github.com/NousResearch/hermes-agent/issues/143379) | **121** | RFC：DOC-CHAIN 基底网络的读取、治理与压缩 | 全场唯一的超长讨论。核心诉求是**“持久记录必须熬过会话压缩且保留 provenance，Agent 应重读而非让用户复述”**。121 条评论 + 自 10-23 持续至今，说明这是社区主导的架构议题，但 **0 👍 且有 `P4` 标签**，反映维护者优先级低、社区热情高，存在预期错配风险 |
+| [#146643](https://github.com/NousResearch/hermes-agent/issues/146643) | 23 | 网关每次变更都重读全量会话历史 | 数千会话规模下吃 1.5–2.5 核、Desktop 请求 30s 超时。**这是规模化用户的硬阻塞**，与 [#156339](https://github.com/NousResearch/hermes-agent/issues/156339)（多 profile 空闲烧 0.5–1.2 核）同源：会话存储缺少增量索引 |
+| [#137287](https://github.com/NousResearch/hermes-agent/issues/137287) | 21 | Desktop 会话记录随机重复/乱序/丢失消息 | 数据完整性问题，但 `needs-repro` 挂了一个多月，**复现困难导致长期悬空** |
+| [#138836](https://github.com/NousResearch/hermes-agent/issues/138836) | 18 | Desktop Kanban 通知/唤醒/压缩/attention 事件的生命周期缺口 | 用户已自行做“合并式”总结，属高质量报告，缺的是策略定义而非代码 |
+| [#58226](https://github.com/NousResearch/hermes-agent/issues/58226) | 18（**9 👍，全场最高**） | Anthropic OAuth 用量 0–1% 被渲染成 100% 已用 | `used = float(util) * 100` 的 ×100 缩放错误，**一行修复、影响计费信任**，却已开放 5 个月，是“高性价比未修”典型 |
+
+### PR 侧
+
+今日 PR 讨论数据缺失，但**更新节奏本身构成热点信号**：维护者 `@teknium1` 在 12-04 当天连续提交 [#163957](https://github.com/NousResearch/hermes-agent/pull/163957)（聊天项目归属回弹）、[#163950](https://github.com/NousResearch/hermes-agent/pull/163950)（折叠侧栏分隔线对齐），均为细粒度桌面打磨，显示**核心团队今日产能投在 Desktop 体验**而非网关性能议题——与 #146643 的高热度形成落差。
+
+---
 
 ## 5. Bug 与稳定性
 
-### P1
+### 已闭环
+- **[P1] [#157356](https://github.com/NousResearch/hermes-agent/issues/157356)（CLOSED）** Windows 桌面版断电后无法启动：`whoami.exe` 被解析到捆绑 Git 的 coreutils，触发 `service_identity_unverified`。**今日关闭，是本期最重要的稳定性胜利**（P1 + 平台级不可用）。
 
-- [#157356](https://github.com/NousResearch/hermes-agent/issues/157356) **[CLOSED]** Windows gateway 启动失败：`whoami.exe` 解析到捆绑 Git 的 coreutils，导致 `service_identity_unverified`。已关闭；样本中未见对应 fix PR，具体修复方式未展示。
+### 未决 P2（按影响排序）
 
-### P2：会话/压缩数据完整性
+| Issue | 影响 | 是否已有 fix PR |
+|---|---|---|
+| [#146643](https://github.com/NousResearch/hermes-agent/issues/146643) 网关重读全量历史 | 规模化部署不可用、Desktop 超时 | ❌ 无（需存储层改造） |
+| [#158976](https://github.com/NousResearch/hermes-agent/issues/158976) `state_meta` 已结算条目永不删除，`state.db` 增长约 1 GB | 磁盘无界增长，长期必然爆 | ❌ 无，但修复面明确（结算后清理） |
+| [#137287](https://github.com/NousResearch/hermes-agent/issues/137287) Desktop 转录重复/乱序/丢消息 | 数据可信度 | ❌ `needs-repro` |
+| [#138836](https://github.com/NousResearch/hermes-agent/issues/138836) Kanban 投递策略缺口 | 消息可能丢失 | ❌ |
+| [#137838](https://github.com/NousResearch/hermes-agent/issues/137838) macOS 网关反复 exit 75（存活探针漏检） | 后台服务不稳定，**根因未确认（作者已撤回原假设）** | ❌ |
+| [#156339](https://github.com/NousResearch/hermes-agent/issues/156339) 多 profile 下网关空闲烧核 | 能耗/成本 | ❌ |
+| [#140222](https://github.com/NousResearch/hermes-agent/issues/140222) 带 monitor 的 cron 每 tick 建空会话 | 会话库污染 | ❌ |
+| [#123345](https://github.com/NousResearch/hermes-agent/issues/123345) `terminal(notify=true)` 被校验器拒绝 | 工具调用直接失败 | ❌（布尔/列表判别逻辑缺陷，易修） |
+| [#88945](https://github.com/NousResearch/hermes-agent/issues/88945) Windows 无控制台进程弹黑窗（缺 `CREATE_NO_WINDOW`） | 体验粗糙 | ❌ |
+| [#151351](https://github.com/NousResearch/hermes-agent/issues/151351) Windows ticket bridge 10s/30s 自杀计时器 | 一次慢请求引发整轮 boot 重跑 | ❌ |
+| [#151619](https://github.com/NousResearch/hermes-agent/issues/151619) Safari 长 prompt 因 Web Lock 名 >1024 字符卡死 | 上游 cause，Web 端阻塞 | ❌（标注 `cause/upstream`） |
 
-- [#137287](https://github.com/NousResearch/hermes-agent/issues/137287) Desktop transcript 重复、错序、丢失消息；`needs-repro`，**未见 fix PR**。
-- [#123985](https://github.com/NousResearch/hermes-agent/issues/123985) compaction 后首消息重复渲染，DB 存在重复 display 行；**未见 fix PR**。
-- [#143402](https://github.com/NousResearch/hermes-agent/issues/143402) compaction 写回因 `int(None)` 失败，压缩结果被静默丢弃；**未见 fix PR**。
-- [#139959](https://github.com/NousResearch/hermes-agent/issues/139959) Turn-lease 续约被进程级 SessionDB 写锁饿死，长 turn 被硬中断；**未见 fix PR**。
-- [#158976](https://github.com/NousResearch/hermes-agent/issues/158976) `state_meta` 中已结算 admission 结果从不删除，`state.db` 增长约 1GB；**未见 fix PR**。
+### 已在 PR 队列中的稳定性修复
+- [#101966](https://github.com/NousResearch/hermes-agent/pull/101966)（OPEN，自 09-03）：终端超时后**拒绝完全相同的重试**，防止半完成的写入/部署被重复执行——安全相关，建议优先。
+- [#144445](https://github.com/NousResearch/hermes-agent/pull/144445)（OPEN）：memoise 每次终端调用的 PATH 设置，缓解 64 子代理扇出时 GIL 阻塞。
+- [#163989](https://github.com/NousResearch/hermes-agent/pull/163989)（OPEN）：修复 Vitest `isolate:false` 引入的跨文件状态泄漏，属测试基建回归。
+- [#164010](https://github.com/NousResearch/hermes-agent/pull/164010)、[#164001](https://github.com/NousResearch/hermes-agent/pull/164001)（OPEN）：分别修复“完成态回复吞掉字面量 `*`（如 cron 表达式）”与 macOS 中日韩 IME 候选键被 composer 快捷键劫持——**两类都是会直接损坏用户输入内容的高感知缺陷**。
 
-### P2：网关/性能/多 profile
+**稳定性结论**：无 P0/P1 未决，但**“数据完整性类”（转录错乱、state.db 无界增长、Kanban 丢消息）与“平台类”（Windows/macOS 各 4+ 条）构成两条持续出血线**，且大多没有对应 PR。
 
-- [#146643](https://github.com/NousResearch/hermes-agent/issues/146643) Gateway 全量重读 session history，CPU 与 Desktop 超时随存储增长；**未见 fix PR**。
-- [#145259](https://github.com/NousResearch/hermes-agent/issues/145259) 多 profile gateway 只刷新 launch home 的 channel directory，命名 profile 文件冻结；**未见 fix PR**。
-- [#46276](https://github.com/NousResearch/hermes-agent/issues/46276) per-profile systemd user gateway 单元更新后仍报 outdated，PATH 不匹配；**未见 fix PR**。
-
-### P2：Windows/桌面端
-
-- [#151351](https://github.com/NousResearch/hermes-agent/issues/151351) Windows TicketBridge 在 10s/30s 定时器下杀死 python helper，一次慢 ticket 触发完整 boot 重跑。已有修复 PR [#152567](https://github.com/NousResearch/hermes-agent/pull/152567) **OPEN（draft，依赖 #147624）**。
-- [#127261](https://github.com/NousResearch/hermes-agent/issues/127261) git-bash `/etc/profile` 覆盖 `TMPDIR`，系统提示“TMPDIR points here”与实际不符；**未见 fix PR**。
-- [#151619](https://github.com/NousResearch/hermes-agent/issues/151619) Safari webapp 长 prompt 在发送前因 Web Lock 名称超过 1024 字符而挂起；**未见 fix PR**。
-
-### P2：计费、工具校验与自动化
-
-- [#58226](https://github.com/NousResearch/hermes-agent/issues/58226) Anthropic OAuth 低用量窗口显示为 100% used；👍9，**未见 fix PR**。
-- [#123345](https://github.com/NousResearch/hermes-agent/issues/123345) `terminal(notify=true)` 布尔值被校验器拒绝；**未见 fix PR**。
-- [#93592](https://github.com/NousResearch/hermes-agent/issues/93592) `background_review` 在主 provider 失败时忽略 `fallback_chain`；`needs-repro`，**未见 fix PR**。
-- [#140222](https://github.com/NousResearch/hermes-agent/issues/140222) 带 monitor 的 agent cron 每次未变化 tick 都创建空 session；**未见 fix PR**。
-- [#156311](https://github.com/NousResearch/hermes-agent/issues/156311) sealed Docker 镜像中 `check_runtime` 误报 install out of sync；**未见 fix PR**。
-- [#134029](https://github.com/NousResearch/hermes-agent/issues/134029) `hermes pm update node` 因 pin 解析 404 失败；**未见 fix PR**。
-- [#135344](https://github.com/NousResearch/hermes-agent/issues/135344) macOS 上 Kanban dispatcher 的 `_pid_recycled` 精确比较导致活跃 worker 被判回收并重复；**未见 fix PR**。
-
-### 安全加固
-
-- [#163681](https://github.com/NousResearch/hermes-agent/pull/163681) **[OPEN]** 阻止 Hermes 自发 turn 通过 `hermes chat -q` 合并 PR 或推送 `main`。这是重要的权限边界修复，建议优先评审。
+---
 
 ## 6. 功能请求与路线图信号
 
-- [#158538](https://github.com/NousResearch/hermes-agent/issues/158538) **Proactivity**：Hermes 主动安排帮助、审批卡、安静低成本、易停止。由 `teknium1` 提出，设计完整，路线图信号强；但样本中**尚无实现 PR**，短期更可能进入设计/评审而非下一补丁版本。
-- [#96532](https://github.com/NousResearch/hermes-agent/issues/96532) 允许隐藏 app-managed “This device” gateway，👍14，为样本中点赞最高的功能请求之一。改动范围相对局部，**较可能进入桌面端后续版本**。
-- [#96704](https://github.com/NousResearch/hermes-agent/issues/96704) 新增 `evals/skills/` 配对实验，衡量 agent 自写 skills 是否真正有效；`needs-decision`。与“self-improving agent”定位高度相关，但需设计决策，**短期不确定性较高**。
-- [#64890](https://github.com/NousResearch/hermes-agent/issues/64890) 将 `POST /v1/runs` 的 per-run metadata 传递到 MCP `tools/call`。与 [#163702](https://github.com/NousResearch/hermes-agent/pull/163702)、[#163698](https://github.com/NousResearch/hermes-agent/pull/163698) 的 MCP 现代化方向一致，**可能随后续 MCP 重构推进**。
-- [#63651](https://github.com/NousResearch/hermes-agent/issues/63651) 在 Telegram/gateway 上为 memory/skills 写审批提供按钮和回复意图。方向明确，但涉及多平台交互，优先级 P3，**短期落地概率中等**。
-- 已有实现 PR 中，[#163208](https://github.com/NousResearch/hermes-agent/pull/163208) 项目聊天跨设备同步、[#163635](https://github.com/NousResearch/hermes-agent/pull/163635) 工具抽屉自动收起、[#163623](https://github.com/NousResearch/hermes-agent/pull/163623) 工具标签宽度修复，均属于低风险桌面体验改进，**较可能进入下一版本**。
-- 插件目录类 PR（[#163055](https://github.com/NousResearch/hermes-agent/pull/163055)、[#163154](https://github.com/NousResearch/hermes-agent/pull/163154)、[#163097](https://github.com/NousResearch/hermes-agent/pull/163097)、[#163697](https://github.com/NousResearch/hermes-agent/pull/163697)）风险低，通常可较快合入。
+| 需求 | 热度 | 是否可能进入下一版本 | 判断依据 |
+|---|---|---|---|
+| [#86620](https://github.com/NousResearch/hermes-agent/issues/86620) Tool Search 延迟加载豁免白名单（把特定插件/MCP 工具固定为 always-eager） | 12 评论，`needs-decision` | **较可能** | 痛点明确（目前只能改 `_HERMES_CORE_TOOLS` 源码），实现面小，已有清晰设计方向 |
+| [#81885](https://github.com/NousResearch/hermes-agent/issues/81885) 本地跨会话 intercom（发现 + 对等收件箱） | 9 评论，**4 👍** | 中期 | 多会话并行是 Agent 真实工作流，但涉及 sessions 架构，与 [#146643](https://github.com/NousResearch/hermes-agent/issues/146643) 的存储重构耦合 |
+| [#63651](https://github.com/NousResearch/hermes-agent/issues/63651) 记忆/技能写入审批的网关按钮与回复意图 | 7 评论，2 👍 | 较可能 | `memory.write_approval` 已存在，缺的只是 Telegram/网关侧交互层，属补全而非新建 |
+| [#64890](https://github.com/NousResearch/hermes-agent/issues/64890) 把 `POST /v1/runs` 的 per-run metadata 透传到 MCP `tools/call` | 10 评论 | 中期 | 企业/多租户相关方可归因，是 MCP 生态落地的前置条件 |
+| [#143379](https://github.com/NousResearch/hermes-agent/issues/143379) DOC-CHAIN 持久化压缩基底 | **121 评论** | 低（短期） | `P4` + RFC 形态，社区推动力远大于维护者排期 |
+| [#145171](https://github.com/NousResearch/hermes-agent/issues/145171) 入口统一切换到网关会话权威（serve / remote Desktop / web） | 10 评论 | 中期 | 跟踪型 issue，是 #134889 的 fast-follow，属既有路线图 |
+| [#88297](https://github.com/NousResearch/hermes-agent/pull/88297) Dashboard 输出 HSTS 头 | PR 开放中 | 较可能 | 改动小、纯增益，仅缺评审 |
+
+**路线图判读**：今日社区信号集中在**“工具可见性控制”与“审批/权限交互”**两端，与项目“个人 AI 助手 + 自我改进写入”的定位一致；架构级提案（#143379）短期不会进入版本。
+
+---
 
 ## 7. 用户反馈摘要
 
-> 未提供评论原文，以下从 Issue 摘要、评论量与点赞数推断。
+- **“规模一大就崩”是最高频的真实痛点**：多位用户描述同一场景——会话累积到数千条后，`session.resume` / `prompt.submit` 30 秒超时并报 “Hermes gateway connection closed”。这不是功能缺失，而是**存储层未做增量索引**导致的成长天花板。
+- **对桌面端内容正确性极度敏感**：转录重复/乱序（#137287）、字面 `*` 被 Markdown 修复器吞掉（#164010）、CJK IME 候选键被劫持（#164001）、窗口整片变黑（#138546）——用户能精确描述“我的消息和助手回复随机散落成重复项”，说明**日常重度使用**，也说明 UI 层回归的**感知伤害远高于功能缺失**。
+- **计费/用量显示不信任**：#58226 的 9 个 👍 是全场最高反应，评论直指“几乎未用的账号显示 100% 已用”。对个人助手类产品，**用量展示错误直接侵蚀订阅信任**。
+- **平台差异带来的“二等公民”感**：Windows 侧集中出现弹黑窗（#88945）、ticket bridge 自杀（#151351）、网关无法启动（#157356，已修）；macOS 侧有 exit 75（#137838）与 `_pid_recycled` 指纹漂移（#135344）。用户报告普遍**自带复现步骤与源码定位**，质量很高。
+- **满意度侧写**：多条 Issue 由 Hermes Agent 自身自动提交（如 #125702 注明 “auto-submitted by Hermes Agent”），用户已在用 Agent 管理 Agent 的缺陷——这是**产品黏性与自举能力的正面信号**。
 
-- **长会话信任是最大痛点**：transcript 重复/错序/丢失、compaction 后重复渲染、压缩结果静默丢弃，说明用户在高频长会话中直接感知到数据不一致。相关 Issue 讨论量高且多为 P2。
-- **规模化使用遇到网关瓶颈**：数千 session 时 gateway CPU 高、Desktop 30s 超时、`state.db` 膨胀到约 1GB、turn-lease 被写锁饿死。反馈来自重度多会话/多 worker 用户，属于“用得更深才暴露”的扩展性问题。
-- **Windows 桌面端体验仍是短板**：非正常关机后 gateway 启动失败、TicketBridge 定时杀死 helper、git-bash 覆盖 TMPDIR。问题跨越启动、连接和终端环境，说明 Windows 路径仍有系统性摩擦。
-- **计费展示错误影响信任**：Anthropic OAuth 低用量显示 100% used，获 9 个 👍，属于用户会立即注意到并影响配额判断的问题。
-- **工具与 MCP 易用性问题**：`notify=true` 布尔值被拒、MCP OAuth 不触发、插件发现不跳过 `.muse-plugin` 并产生警告。用户期望更宽松的入参校验和更主动的认证流程。
-- **多 profile/多路复用配置复杂**：gateway 单元 outdated、channel directory 冻结、cron 投递 secret 作用域错误，说明多 profile 场景的配置一致性仍需加强。
-- **正向信号**：架构 RFC 获得 112 条评论，说明核心社区愿意深度参与设计；隐藏本地 gateway 获 14 👍，插件目录持续有社区提交，生态活跃度良好。但当前样本以问题报告为主，满意度数据有限。
+---
 
-## 8. 待处理积压
+## 8. 待处理积压（提醒维护者）
 
-以下为创建时间较早、仍 OPEN 且影响较大的条目，建议维护者按主题集中 triage：
+### 长期未响应的高价值 Issue
 
-- **会话/压缩/状态一致性集群**：[#137287](https://github.com/NousResearch/hermes-agent/issues/137287)（2026-10-12）、[#123985](https://github.com/NousResearch/hermes-agent/issues/123985)（2026-09-26）、[#143402](https://github.com/NousResearch/hermes-agent/issues/143402)（2026-10-23）、[#139959](https://github.com/NousResearch/hermes-agent/issues/139959)（2026-10-16）、[#158976](https://github.com/NousResearch/hermes-agent/issues/158976)（2026-11-22）。这是当前最值得组成专项的缺陷簇。
-- **网关/多 profile 集群**：[#146643](https://github.com/NousResearch/hermes-agent/issues/146643)（2026-10-29）、[#145259](https://github.com/NousResearch/hermes-agent/issues/145259)（2026-10-26）、[#46276](https://github.com/NousResearch/hermes-agent/issues/46276)（2026-06-14，已约 5.7 个月）。其中 #46276 长期未决，影响 Linux systemd 多 profile 用户。
-- **Windows/桌面集群**：[#151351](https://github.com/NousResearch/hermes-agent/issues/151351)（2026-11-08，已有 draft PR [#152567](https://github.com/NousResearch/hermes-agent/pull/152567) 等待 #147624）、[#127261](https://github.com/NousResearch/hermes-agent/issues/127261)（2026-09-29）。
-- **计费与工具校验**：[#58226](https://github.com/NousResearch/hermes-agent/issues/58226)（2026-07-04，👍9，已约 5 个月）、[#123345](https://github.com/NousResearch/hermes-agent/issues/123345)（2026-09-26）、[#93592](https://github.com/NousResearch/hermes-agent/issues/93592)（2026-08-24，`needs-repro`）。
-- **功能/设计待决策**：[#96704](https://github.com/NousResearch/hermes-agent/issues/96704)（2026-08-27，`needs-decision`）、[#64890](https://github.com/NousResearch/hermes-agent/issues/64890)（2026-07-15）、[#63651](https://github.com/NousResearch/hermes-agent/issues/63651)（2026-07-13）。
-- **长期 PR**：[#124210](https://github.com/NousResearch/hermes-agent/pull/124210)（2026-09-26，`needs-decision`）提供 persisted-row/MCP transform hooks 等 embedder 能力，已开放约 2.3 个月，建议明确取舍。
-- **架构瓶颈而非简单积压**：[#143379](https://github.com/NousResearch/hermes-agent/issues/143379)（2026-10-23）虽创建较早，但 112 条评论显示仍在高强度讨论，应视为设计共识问题而非“无人处理”。
+| Issue | 创建 | 停留 | 备注 |
+|---|---|---|---|
+| [#58226](https://github.com/NousResearch/hermes-agent/issues/58226) Anthropic 用量 ×100 缩放错误 | 2026-07-04 | **约 5 个月** | 9 👍 全场最高，一行修复，建议立即处理 |
+| [#63651](https://github.com/NousResearch/hermes-agent/issues/63651) 记忆/技能写入审批按钮 | 2026-07-13 | 约 4.7 个月 | 2 👍，方案已成形 |
+| [#64890](https://github.com/NousResearch/hermes-agent/issues/64890) per-run metadata 透传 MCP | 2026-07-15 | 约 4.6 个月 | 10 评论，生态关键 |
+| [#81885](https://github.com/NousResearch/hermes-agent/issues/81885) 跨会话 intercom | 2026-08-08 | 约 4 个月 | 4 👍 |
+| [#86620](https://github.com/NousResearch/hermes-agent/issues/86620) Tool Search 豁免白名单 | 2026-08-15 | 约 3.6 个月 | 带 `needs-decision`，**需要一次明确的取舍结论** |
+| [#143379](https://github.com/NousResearch/hermes-agent/issues/143379) DOC-CHAIN RFC | 2026-10-23 | 约 1.4 个月，**121 评论** | 讨论量第一但 `P4`，建议给出 accept / defer 的正式答复，避免社区空转 |
 
-**健康度结论**：项目今日活跃度高、工程清理和 MCP 现代化推进明显，但 **338 条待合并 PR** 与 **会话/压缩/网关 P2 缺陷簇** 是主要风险。建议下一阶段优先集中处理 session-state/compression 与 gateway scale 两类问题，并对长期 `needs-repro`/`needs-decision` 条目给出明确结论，以降低积压不确定性。
+### 长期挂起的 PR
+
+| PR | 创建 | 停留 | 风险 |
+|---|---|---|---|
+| [#82823](https://github.com/NousResearch/hermes-agent/pull/82823) 切换网关/Profile 时清理 Desktop 项目状态 | 2026-08-10 | **约 3.8 个月** | 与今日新 PR [#163957](https://github.com/NousResearch/hermes-agent/pull/163957)（项目归属回弹）**同一问题域**，存在重复劳动/冲突风险，建议合并处理 |
+| [#88297](https://github.com/NousResearch/hermes-agent/pull/88297) Dashboard HSTS 头 | 2026-08-17 | 约 3.6 个月 | 纯安全增益、改动极小，仅缺评审 |
+| [#101966](https://github.com/NousResearch/hermes-agent/pull/101966) 终端超时后拒绝完全相同的重试 | 2026-09-03 | 约 3 个月 | **防重复副作用的安全补丁**，长期未合入是实质风险敞口 |
+| [#131479](https://github.com/NousResearch/hermes-agent/pull/131479) 流式输出经脱敏的工具参数与完整结果 | 2026-10-02 | 约 2 个月 | 涉及脱敏边界，需安全评审资源 |
+| [#144445](https://github.com/NousResearch/hermes-agent/pull/144445) 终端 PATH 设置 memoise + 抑制 spill 清理 | 2026-10-25 | 约 1.3 个月 | 直接对应扇出场景性能问题 |
+
+---
+
+### 编辑备注（数据局限）
+
+1. 本报告 Release 章节只能确认版本号、日期与 Desktop 下载矩阵，**变更清单因源数据截断而缺失**，故未对“破坏性变更/迁移注意事项”做任何推断性陈述。
+2. PR 侧评论数为空（`undefined`），热点分析改用“更新时效 + 维护者参与 + 变更语义”替代，可能与真实讨论热度存在偏差。
+3. 365/500 的日更量级意味着本报告仅覆盖按评论数排序的前 30 条 Issue 与前 20 条 PR，**长尾中可能仍有高严重度条目未被采样**。
 
 </details>
 
 <details>
 <summary><strong>AstrBot</strong> — <a href="https://github.com/AstrBotDevs/AstrBot">AstrBotDevs/AstrBot</a></summary>
 
-# AstrBot 项目动态日报 | 2026-12-04
+# AstrBot 项目动态日报 · 2026-12-04
+
+> 数据来源：GitHub AstrBotDevs/AstrBot｜统计窗口：过去 24 小时
+
+---
 
 ## 1. 今日速览
 
-过去 24 小时 AstrBot 保持高活跃：Issues 更新 13 条（新开/活跃 6、关闭 7），PR 更新 39 条（待合并 26、已合并/关闭 13），并发布补丁版本 v4.30.3。整体看，今日工作集中在 **Telegram 轮询稳定性、版本切换/升级体验、模型配置 UI 与 ChatUI 迭代**。项目响应速度尚可，但 PR 待合并占比约 66.7%（26/39），review 队列压力较明显。风险点主要是 Telegram 消息丢失、沙箱进程回收失败、升级/降级迁移冲突，以及长期未决的插件/本体隔离 RFC。
+- **整体活跃度：高**。过去 24 小时 Issues 更新 16 条（新开/活跃 11、关闭 5），PR 更新 41 条（待合并 32、已合并/关闭 9），并发布 v4.30.3 版本，属于典型的"高提交、高反馈"日。
+- **核心矛盾集中在 v4.30 升级回归**：Telegram 长轮询丢消息（#11636）、本地 shell 沙箱僵尸进程耗尽 PID（#11635）、会话覆盖 API 异常导致 `/llm` 失败（#11632/#11643）三起问题均为 4.30.x 版本引入，且均无对应 fix PR 关联，需优先排期。
+- **PR 供给侧健康但积压偏多**：32 条待合并 PR 中，平台适配器稳定性修复（Telegram/QQ/aiocqhttp）与 Provider 能力扩展（Gemini/Vertex/MiniMax/火山 TTS）两条主线并行，合并率约 22%，维护者负载较高。
+- **架构级议题持续发酵**：[#3210 插件与本体隔离 RFC](https://github.com/AstrBotDevs/AstrBot/issues/3210) 累计 13 条评论、16 👍，是今日社区热度最高的条目，反映插件生态膨胀已构成真实维护压力。
 
 ---
 
@@ -940,225 +819,225 @@ PR 侧今日共有 **162 条合并/关闭更新**，但 Top20 样本中仅 [#147
 
 ### v4.30.3（2026-12-03）
 
-- Release：[v4.30.3](https://github.com/AstrBotDevs/AstrBot/releases/tag/v4.30.3)
-- 发布准备 PR：[#11634 chore: bump version to 4.30.3](https://github.com/AstrBotDevs/AstrBot/pull/11634)
-
-**更新内容与注意事项：**
-
-- v4.30.3 为补丁版本。发布说明提示：v4.30.0 包含大量更新，若从 v4.30.0 之前版本升级，建议先阅读 [v4.30.0 更新日志](https://github.com/AstrBotDevs/AstrBot/releases/tag/v4.30.0)。
-- 根据 #11634，本次发布同步项目与包版本至 `4.30.3`，补充中英文发布说明，并包含对 v4.30.0/v4.30.2 中间歇性桌面启动失败的修复说明。
-- 提供数据中**未展示明确的破坏性变更清单**；但存在迁移相关风险反馈：[#11527 降级到 4.29 后 WebChat 500，重新升级到 4.30 因 V2/V3 迁移冲突无法启动](https://github.com/AstrBotDevs/AstrBot/issues/11527)。跨 v4.30.0 升级仍建议备份数据库、查看 v4.30.0 说明，并避免跨迁移版本直接降级后再升级。
-- 对 `uv tool` / CLI 安装用户，WebUI 更新失败问题已有修复 PR：[#11621 fix: show CLI upgrade instructions in the WebUI](https://github.com/AstrBotDevs/AstrBot/pull/11621)，建议优先使用对应包管理器命令升级。
+- **发布说明**：这是 v4.30.x 系列的一个补丁版本，发布说明中特别提示——**若从 v4.30.0 之前版本升级，请先阅读 [v4.30.0 更新日志](https://github.com/AstrBotDevs/AstrBot/releases/tag/v4.30.0)**。
+- **破坏性变更/迁移注意**：本版 release note 未列出新的破坏性变更，但**存在 v4.30 引入的数据迁移风险**，详见 [#11527](https://github.com/AstrBotDevs/AstrBot/issues/11527)：从 4.30.0-beta.2 降级到 4.29.4 后 WebChat 全量 500，再次升级回 4.30 时因 V2/V3 对话存储迁移冲突无法启动（SQLite `data_v4.db`）。该 Issue 已于今日关闭，但**建议所有通过 Launcher 本地部署且曾降级的用户先备份数据库再升级**。
+- **配套修复建议**：同窗口内 Telegram 侧出现回归（#11636），社区已提交 [#11637](https://github.com/AstrBotDevs/AstrBot/pull/11637) / [#11639](https://github.com/AstrBotDevs/AstrBot/pull/11639) 两条修复 PR，尚未合入 v4.30.3，预计进入下一个补丁版本。
 
 ---
 
 ## 3. 项目进展
 
-今日 PR 更新中 13 条为已合并/关闭状态。按影响面看，主要推进了补丁发布、版本切换安全提示、更新提示修复、模型配置 UI 简化等。
+今日 9 条 PR 已合并/关闭，推进重点如下：
 
-| PR | 状态 | 推进内容 |
+| 方向 | PR | 说明 |
 |---|---|---|
-| [#11634 chore: bump version to 4.30.3](https://github.com/AstrBotDevs/AstrBot/pull/11634) | CLOSED | 准备 v4.30.3 补丁发布，同步版本与中英文 release notes。 |
-| [#11491 feat(dashboard): confirm version switches with backup and breaking-change warnings](https://github.com/AstrBotDevs/AstrBot/pull/11491) | CLOSED | 版本切换时要求确认备份，标记含兼容性/升级说明的 release，并提示跨迁移降级风险。直接改善升级/降级体验。 |
-| [#11621 fix: show CLI upgrade instructions in the WebUI](https://github.com/AstrBotDevs/AstrBot/pull/11621) | CLOSED | 针对 CLI/uv/pip 安装场景，在 WebUI 更新失败时展示包管理器升级命令，回应 [#11620](https://github.com/AstrBotDevs/AstrBot/issues/11620)。 |
-| [#11187 perf: simplify model config panel](https://github.com/AstrBotDevs/AstrBot/pull/11187) | CLOSED | 简化模型配置面板，支持直接编辑 reasoning effort、temperature、top-p、输出限制等，空字段保存时省略，关闭 [#11175](https://github.com/AstrBotDevs/AstrBot/issues/11175)。 |
-| [#11502 fix(dashboard): decouple platform logo_token and resolve plugin adapter logos globally](https://github.com/AstrBotDevs/AstrBot/pull/11502) | CLOSED | 修复插件注册平台适配器的 `logo_token` 伪配置字段与 logo 解析问题。 |
-| [#11082 大肥鱼鱼咖](https://github.com/AstrBotDevs/AstrBot/pull/11082) | CLOSED | 商业 fork/托管 QQ 官方机器人 SaaS 产品化提案，已关闭；非核心主线进展，需谨慎解读。 |
+| CI 提效 | [#11640](https://github.com/AstrBotDevs/AstrBot/pull/11640)（CLOSED） | 拆分自 #11468，为 Dashboard CI 增加 PR concurrency 取消 stale run、路径过滤跳过纯后端/文档 PR，直接减少无效构建。 |
+| 生态治理 | [#11082](https://github.com/AstrBotDevs/AstrBot/pull/11082)（CLOSED） | "大肥鱼鱼咖" fork 产品化为托管 QQ 官方机器人 SaaS 的提案被关闭，说明上游对"在主干内产品化分叉"持保留态度，生态边界更清晰。 |
+| 平台修复 | [#11640](https://github.com/AstrBotDevs/AstrBot/pull/11640)、#11636 关联的 Telegram 修复进入评审队列 | 平台适配器稳定性成为本周期主线。 |
 
-**整体判断：** 今日进展以补丁级稳定性和 Dashboard/更新体验为主，属于“维护性前进”；架构级插件隔离仍停留在 RFC 阶段，尚未进入实现推进。
+**推进幅度评估**：今日合并以 CI 基础设施与社区治理为主，功能面增量有限；但待合并队列中已有多个高价值 PR 处于评审后期（见下节），预计未来 2–3 天会出现一次集中合并。
+
+**重点待合并 PR（临近合入）**：
+
+- [#10125](https://github.com/AstrBotDevs/AstrBot/pull/10125) — URL 下载 SSRF 防护（DNS pinning），安全向，已挂起约 2.5 个月。
+- [#11641](https://github.com/AstrBotDevs/AstrBot/pull/11641) — Provider 凭证/通道耗尽时快速失败 + 故障转移软冷却，可消除 90–140s 的重试延迟尖刺。
+- [#11642](https://github.com/AstrBotDevs/AstrBot/pull/11642) — 关闭 pipeline/aiocqhttp 的流式与阶段异步生成器，修复反向 WebSocket 断连与 ResultStore 并发问题。
+- [#11616](https://github.com/AstrBotDevs/AstrBot/pull/11616) / [#11615](https://github.com/AstrBotDevs/AstrBot/pull/11615) / [#11614](https://github.com/AstrBotDevs/AstrBot/pull/11614) — Provider 层三连修：请求级 `response_format`/`max_tokens`/`temperature`、OpenAI `extra_body` 双重嵌套解包、Gemini `thinkingConfig` 线上大小写规范化。
 
 ---
 
 ## 4. 社区热点
 
-> 注：PR 数据中评论数字段缺失，以下热点主要依据 Issues 评论/👍、影响面及同日关联 PR 判断。
+1. **[#3210 [RFC] AstrBot Plugin and Core Isolation Architecture](https://github.com/AstrBotDevs/AstrBot/issues/3210)** — 13 评论、16 👍，今日热度第一。作者为项目核心维护者 @Soulter，创建于 2025-10-31，跨度超过一年仍在"修订阶段"。
+   **背后诉求**：插件数量快速增长导致**依赖版本冲突、重复下载与报错**加剧，同时现有插件系统存在**安全隐患**。方案参考 Model Context Protocol 等隔离思路，试图在"可维护性/可扩展性/数据安全性"三者间取得新平衡。这是本项目当前最具战略分量的架构议题，建议关注其是否会在 v4.31 或 v5 路线中成为主线。
 
-1. **[#3210 RFC: AstrBot Plugin and Core Isolation Architecture](https://github.com/AstrBotDevs/AstrBot/issues/3210)**  
-   13 条评论、16 👍，为今日最高讨论热度。议题自 2025-10-31 持续更新，聚焦插件数量增长后的依赖冲突、安全隐患、可维护性与数据安全，提出插件与本体隔离架构。背后诉求是：**插件生态快速扩张后，核心系统需要更强的隔离与依赖治理能力**。
+2. **[#11446 [RFC] 关于精简/调整/优化本仓库测试的计划](https://github.com/AstrBotDevs/AstrBot/issues/11446)** — 1 评论，但数据详实：3186 个测试函数、267 个测试文件、2117 个 async 测试（66.45%）、705 处 `parametrize`、CI 三矩阵全量跑、近 26 次 PR Tests 平均 13.8 分钟。与 [#11468](https://github.com/AstrBotDevs/AstrBot/pull/11468)（AST 选择性 pytest）形成"提案 + 实现"组合，说明社区已把 **CI 时长与维护成本**视为真实瓶颈。
 
-2. **[#8940 合并转发消息中，bot 发送的内容不可见](https://github.com/AstrBotDevs/AstrBot/issues/8940)**  
-   4 条评论，长期开放。QQ 个人号部署场景下，bot 无法看到合并转发中自己发送的消息。反映平台适配层对 bot 自身消息识别与合并转发解析仍有边界问题。
+3. **[#10420 QQ 频道消息无法回复：markdown 回退顺序有误导致 304049 限频](https://github.com/AstrBotDevs/AstrBot/issues/10420)** — 5 评论，长时间活跃（2026-10-06 起）。QQ 官方机器人在 `use_markdown = true` 时把被动回复误走主动消息通道触发限频，属于平台适配器的"语义级 bug"，用户侧表现为"机器人完全不能回复"。
 
-3. **Telegram 稳定性集群：[#11636](https://github.com/AstrBotDevs/AstrBot/issues/11636) + [#11637](https://github.com/AstrBotDevs/AstrBot/pull/11637) + [#11639](https://github.com/AstrBotDevs/AstrBot/pull/11639)**  
-   #11636 报告 4.30.2 在代理抖动时反复重建 client，`mark-all-fetched-updates` 导致消息丢失。同日出现两个修复 PR：#11637 防止轮询恢复期间 update loss/rebuild loop，#11639 使用活跃 Telegram client 处理 in-flight replies。属于今日工程响应最集中的稳定性问题。
-
-4. **升级/更新体验集群：[#11527](https://github.com/AstrBotDevs/AstrBot/issues/11527)、[#11620](https://github.com/AstrBotDevs/AstrBot/issues/11620)、[#11491](https://github.com/AstrBotDevs/AstrBot/pull/11491)、[#11621](https://github.com/AstrBotDevs/AstrBot/pull/11621)**  
-   用户痛点集中在降级后 WebChat 500、V2/V3 迁移冲突、`uv tool` 安装下 WebUI 更新误导。相关 PR 已关闭/合并，说明维护者正在补齐版本切换与 CLI 更新提示。
-
-5. **ChatUI 迭代 PR 集群**  
-   [#11630 管理 subagents](https://github.com/AstrBotDevs/AstrBot/pull/11630)、[#11551 侧边栏上下文菜单与置顶](https://github.com/AstrBotDevs/AstrBot/pull/11551)、[#11487 暗色主题层次](https://github.com/AstrBotDevs/AstrBot/pull/11487)、[#11454 回复中 logo 动画](https://github.com/AstrBotDevs/AstrBot/pull/11454)、[#11453 消息操作悬浮提示](https://github.com/AstrBotDevs/AstrBot/pull/11453)、[#11443 工作台打开时固定顶栏](https://github.com/AstrBotDevs/AstrBot/pull/11443) 等集中开放，显示 ChatUI 正在经历一轮密集体验优化。
+4. **[#8940 合并转发消息中 bot 发送的内容不可见](https://github.com/AstrBotDevs/AstrBot/issues/8940)** — 4 评论，2026-06-21 起挂起近 5.5 个月。QQ 个人号场景下，bot 看不到合并转发中自己发出的消息，属于典型的"上下文缺失"体验问题。
 
 ---
 
 ## 5. Bug 与稳定性
 
-按严重程度排列：
+按严重程度排序（🔴 严重 / 🟠 高 / 🟡 中）：
 
-| 严重度 | 问题 | 状态 | Fix PR / 备注 |
-|---|---|---|---|
-| 高 | [#11635 4.30 本地 shell 会话未回收沙箱包装进程，僵尸累积耗尽 PID 配额](https://github.com/AstrBotDevs/AstrBot/issues/11635) | OPEN | 容器内出现 `Cannot fork`，但内存充足、服务部分可用。提供数据中未见 fix PR，需优先 triage。 |
-| 高 | [#11636 Telegram 长轮询在代理抖动时反复重建 client，重建期间 mark-all-fetched-updates 导致消息丢失（4.30.2）](https://github.com/AstrBotDevs/AstrBot/issues/11636) | OPEN | 已有 [#11637](https://github.com/AstrBotDevs/AstrBot/pull/11637)、[#11639](https://github.com/AstrBotDevs/AstrBot/pull/11639) 两个 open fix PR。 |
-| 高 | [#11602 关闭“沙箱能力需要 AstrBot 管理员权限”后，普通用户又能让 send_message_to_user 发到任意会话](https://github.com/AstrBotDevs/AstrBot/issues/11602) | CLOSED | 安全问题，涉及权限检查复用错误。提供数据未关联 fix PR，建议回归验证关闭原因。 |
-| 高 | [#11527 降级到 4.29 后 WebChat 500，重新升级到 4.30 因 V2/V3 迁移冲突无法启动](https://github.com/AstrBotDevs/AstrBot/issues/11527) | CLOSED | 升级/降级迁移兼容问题；未见关联 fix PR，需确认是否已文档化或由 #11491 类改动缓解。 |
-| 中 | [#8940 合并转发消息中，bot 发送的内容不可见](https://github.com/AstrBotDevs/AstrBot/issues/8940) | OPEN | 平台适配问题，长期开放，未见 fix PR。 |
-| 中 | [#11628 知识库 WebUI 文件上传和 URL 导入会丢失显式设置的零分块重叠](https://github.com/AstrBotDevs/AstrBot/issues/11628) | OPEN | 设 `chunk_overlap=0` 时字段被省略，服务端回退到 50；未见 fix PR。 |
-| 中 | [#11383 QQ 官方机器人平台下 At(qq="all")（@全体成员）被静默丢弃](https://github.com/AstrBotDevs/AstrBot/issues/11383) | CLOSED | QQ 官方适配器解析问题，已关闭；未见关联 fix PR。 |
-| 中 | [#11632 插件 builtin_commands_extension 调用 llm 异常：Save session changes through the session override API](https://github.com/AstrBotDevs/AstrBot/issues/11632) | CLOSED | 插件/会话覆盖 API 异常，已关闭；需关注是否与协议端切换相关。 |
-| 低/体验 | [#11620 使用 uv 安装的 AstrBot 无法通过 WebUI 更新，当前实现具有显著误导性](https://github.com/AstrBotDevs/AstrBot/issues/11620) | CLOSED | 已由 [#11621](https://github.com/AstrBotDevs/AstrBot/pull/11621) 处理，改为展示 CLI 升级指令。 |
-| 低/文档 | [#11608 metadata 文档没有 views 字段，按规范示例写元数据的插件 WebUI 入口名会静默变成目录名](https://github.com/AstrBotDevs/AstrBot/issues/11608) | CLOSED | 文档缺口导致静默错误，已关闭。 |
-| 低/UI | [#11175 明确区分未设置的采样参数和界面预设值，防止用户误解](https://github.com/AstrBotDevs/AstrBot/issues/11175) | CLOSED | 已由 [#11187](https://github.com/AstrBotDevs/AstrBot/pull/11187) 关闭，模型参数编辑体验改善。 |
+### 🔴 严重（系统级不可用）
+
+- **[#11635 4.30 本地 shell 会话未回收沙箱包装进程，僵尸累积耗尽 PID 配额](https://github.com/AstrBotDevs/AstrBot/issues/11635)**
+  现象：容器内所有需要 `fork` 的操作失败（`Cannot fork` / `OSError: [Errno 11]`），但容器 running、Dashboard 可开、消息可收发、无 OOM。属**渐进式资源泄漏**，故障发现难度高。**暂无 fix PR**，建议最高优先级跟进。
+
+### 🟠 高（核心功能受损 / 回归）
+
+- **[#11636 Telegram 长轮询在代理抖动时反复重建 client，重建期间 mark-all-fetched-updates 导致消息丢失（4.30.2）](https://github.com/AstrBotDevs/AstrBot/issues/11636)**
+  v4.30.2 试图解决 Telegram 轮询问题但引入"吞信息"回归，用户已回退至 4.29.4。**已有两条 fix PR**：[#11637](https://github.com/AstrBotDevs/AstrBot/pull/11637)（防止 update 丢失与重建循环）、[#11639](https://github.com/AstrBotDevs/AstrBot/pull/11639)（in-flight 回复使用活跃 client）。
+
+- **[#11643 / #11632 `/llm` 调用 `builtin_commands_extension` 时报 `Save session changes through the session override API`](https://github.com/AstrBotDevs/AstrBot/issues/11643)**
+  v4.30.0 在 Docker + OneBot 部署下稳定复现，涉及内置插件会话覆盖 API 的调用契约变更。原 Issue #11632 已关闭但**今日以 #11643 重新复现**，说明修复不完整。**暂无对应 fix PR**。
+
+- **[#11528 `_PermissionGuardedTool` 将 handler 置为 None，导致 tool 参数白名单过滤被跳过](https://github.com/AstrBotDevs/AstrBot/issues/11528)**
+  自 v4.26.0（PR #8693）引入的逐工具权限管理带来的**回归**：模型多传参数时插件 `llm_tool` 抛 `TypeError`。属"安全包装与执行器契约不一致"，影响所有使用工具权限的插件。**暂无 fix PR**。
+
+### 🟡 中（功能异常但有 workaround）
+
+- **[#10420 QQ 频道消息无法回复（304049 限频）](https://github.com/AstrBotDevs/AstrBot/issues/10420)** — 长期未修，影响 QQ 官方机器人频道场景。
+- **[#11628 知识库 WebUI 上传/URL 导入丢失显式设置的零分块重叠](https://github.com/AstrBotDevs/AstrBot/issues/11628)** — 字段 `chunk_overlap: 0` 在前端→后端链路被省略，回退为默认 50；影响 RAG 精度调参。
+- **[#11430 aiocqhttp 私聊发文件后，用户下载触发文件消息回显导致模型重复读取](https://github.com/AstrBotDevs/AstrBot/issues/11430)** — 回显事件甚至被作为 `follow_up` 捕获进活跃 Agent Run，可能导致**重复触发工具调用**。
+- **[#8940 合并转发中 bot 消息对 bot 不可见](https://github.com/AstrBotDevs/AstrBot/issues/8940)** — 上下文语义缺失，影响"引用合并转发再提问"场景。
+
+### 已关闭（今日修复/澄清）
+
+- [#11527 降级/升级引发的 V2/V3 迁移冲突](https://github.com/AstrBotDevs/AstrBot/issues/11527)（已关闭）
+- [#11175 采样参数 UI 默认值与实际生效不一致](https://github.com/AstrBotDevs/AstrBot/issues/11175)（已关闭）
+- [#11620 uv 安装无法通过 WebUI 更新](https://github.com/AstrBotDevs/AstrBot/issues/11620)（已关闭）
+- [#11608 metadata 文档缺 `views` 字段导致入口名静默变为目录名](https://github.com/AstrBotDevs/AstrBot/issues/11608)（已关闭）
 
 ---
 
 ## 6. 功能请求与路线图信号
 
-| 需求/方向 | 相关链接 | 判断 |
+| 需求 | Issue | 关联 PR / 判断 |
 |---|---|---|
-| 插件与核心隔离架构 | [#3210](https://github.com/AstrBotDevs/AstrBot/issues/3210) | 架构级 RFC，13 评论/16 👍，讨论周期已超一年。涉及依赖隔离、安全、可维护性，短期不太可能进入 patch，但属于中长期核心路线图信号。 |
-| 群聊 @ 处理策略：共享上下文时可选“补充当前任务”或“独立排队” | [#11591](https://github.com/AstrBotDevs/AstrBot/issues/11591) | 需求明确，源于群聊并发导致头像串单。尚无对应 PR，需要调度/配置设计，短期落地不确定。 |
-| ChatUI 功能合集：subagents 管理、侧边栏置顶、暗色主题、动画、悬浮提示、固定顶栏 | [#11630](https://github.com/AstrBotDevs/AstrBot/pull/11630)、[#11551](https://github.com/AstrBotDevs/AstrBot/pull/11551)、[#11487](https://github.com/AstrBotDevs/AstrBot/pull/11487)、[#11454](https://github.com/AstrBotDevs/AstrBot/pull/11454)、[#11453](https://github.com/AstrBotDevs/AstrBot/pull/11453)、[#11443](https://github.com/AstrBotDevs/AstrBot/pull/11443) | 多个 open PR 集中出现，较可能进入后续 ChatUI 迭代批次。 |
-| WebChat 按模型选择 reasoning effort | [#11324](https://github.com/AstrBotDevs/AstrBot/pull/11324) | 已有 open PR，关联 #9731/#9483，若 review 通过可进入近期版本。 |
-| Google Vertex AI Provider | [#10891](https://github.com/AstrBotDevs/AstrBot/pull/10891) | 长期 open PR，增加 Gemini adapter 的 Vertex AI preset，属于 provider 扩展；需维护者 review。 |
-| MiniMax Token Plan 默认模型更新到 M4 | [#11638](https://github.com/AstrBotDevs/AstrBot/pull/11638) | open PR，更新默认模型与模型发现，属于增量集成。 |
-| FishAudio TTS 默认模型改为 s3-pro | [#11633](https://github.com/AstrBotDevs/AstrBot/pull/11633) | open PR，供应商默认值更新，低风险。 |
-| 模型采样参数 UI 明确化 | [#11175](https://github.com/AstrBotDevs/AstrBot/issues/11175) → [#11187](https://github.com/AstrBotDevs/AstrBot/pull/11187) | 已关闭并有关联 PR，较可能已进入近期发布队列。 |
+| **插件与本体隔离架构** | [#3210](https://github.com/AstrBotDevs/AstrBot/issues/3210) | 由核心维护者主导的 RFC，评论/👍 双高。预计为中长期（v4.31+ 或新 major）主线，短期不太可能落地。 |
+| **群聊 @ 处理策略可配置（补充当前任务 vs 独立排队）** | [#11591](https://github.com/AstrBotDevs/AstrBot/issues/11591) | 用户描述了真实事故："A 要金发头像，B 引用自己的图要改帽子，结果 A 的头像也戴上了鸭舌帽"。属**多用户共享会话的上下文串扰**，与 #11430、#8940 同一问题族。当前无 PR，建议作为 v4.31 的功能项。 |
+| **测试仓库精简与 CI 提效** | [#11446](https://github.com/AstrBotDevs/AstrBot/issues/11446) | 已有实现 PR [#11468](https://github.com/AstrBotDevs/AstrBot/pull/11468)（AST 选择性 pytest），拆分出的 [#11640](https://github.com/AstrBotDevs/AstrBot/pull/11640) 已合并。**大概率纳入近期版本**。 |
+| **火山引擎 Seed TTS 3.0 Provider** | [#11596](https://github.com/AstrBotDevs/AstrBot/pull/11596) | 新 Provider，保留旧 V1 不变，属低风险增量，合入概率高。 |
+| **Google Vertex AI Provider** | [#10891](https://github.com/AstrBotDevs/AstrBot/pull/10891) | 复用 Gemini 适配器，但依赖 `google-genai >= 2.15.0`，会抬高全局依赖下限，需权衡。 |
+| **Provider 级请求参数覆盖（response_format / max_tokens / temperature）** | [#11616](https://github.com/AstrBotDevs/AstrBot/pull/11616) | 为结构化输出与精细采样控制铺路，是 Provider 层的重要能力升级。 |
+| **MiniMax Token Plan 升级到 M4** | [#11638](https://github.com/AstrBotDevs/AstrBot/pull/11638) | 模型默认值跟随上游 API 文档更新，替代 #10648。 |
+
+**路线图信号判断**：项目当前有两条清晰的演进主线——① **平台适配器稳定性**（Telegram/QQ/aiocqhttp 三线并修），② **Provider 能力矩阵扩张**（Gemini/Vertex/MiniMax/火山 TTS/OpenAI 参数）。而 #3210 与 #11591 代表的**架构与多用户语义**问题则处于"需求已明确、实现未启动"阶段。
 
 ---
 
 ## 7. 用户反馈摘要
 
-- **Telegram 国内用户痛点突出**：用户认可 4.30.2 尝试修复轮询问题，但实际出现严重“吞信息”，回退到 4.29.4 后明显减轻。说明代理抖动场景下的稳定性仍是 Telegram 用户核心诉求。[#11636](https://github.com/AstrBotDevs/AstrBot/issues/11636)
-- **升级/降级与更新流程容易误导**：`uv tool` 安装用户通过 WebUI 更新失败，进度停在 45%；降级后 WebChat 500、再升级触发 V2/V3 迁移冲突。用户需要更明确的安装方式识别、备份提示和迁移说明。[#11620](https://github.com/AstrBotDevs/AstrBot/issues/11620)、[#11527](https://github.com/AstrBotDevs/AstrBot/issues/11527)
-- **群聊共享上下文存在并发串扰**：群内 A、B 同时 @ 机器人时，任务可能互相污染；用户希望保留群聊记忆，但每个新 @ 能独立排队处理。[#11591](https://github.com/AstrBotDevs/AstrBot/issues/11591)
-- **QQ 个人号合并转发场景仍有盲区**：bot 看不到合并转发中自己发送的内容，影响引用上下文和连续对话。[#8940](https://github.com/AstrBotDevs/AstrBot/issues/8940)
-- **配置 UI 的“默认值”容易误解**：temperature/top-p 显示默认值但未修改不生效，用户曾误以为系统默认已设置。相关反馈已通过 #11187 改善。[#11175](https://github.com/AstrBotDevs/AstrBot/issues/11175)
-- **插件文档缺口造成静默错误**：`metadata.yaml` 的 `views` 字段未在文档中说明，导致 WebUI 入口名变成目录名，且无报错提示，增加插件作者调试成本。[#11608](https://github.com/AstrBotDevs/AstrBot/issues/11608)
-- **安全边界仍受关注**：普通用户在特定配置下可通过 `send_message_to_user` 向任意会话发消息，说明权限检查复用逻辑需要更严格的回归测试。[#11602](https://github.com/AstrBotDevs/AstrBot/issues/11602)
+**高频痛点（按出现次数）：**
+
+1. **升级即踩坑，降级成本高**：多位用户（#11527、#11636、#11643）在 4.30.x 升级后遭遇数据迁移冲突、消息丢失、插件异常，且**降级路径不干净**（4.29.4 ↔ 4.30.0 往返后数据库状态不一致）。用户 @lingyun14beta 的完整时间线是典型样本。
+2. **平台适配器"做对一半"**：用户 @ZZhouWYuyu 在 #11636 中明确表示"看到 4.30.2 有 Telegram 修复就立即更新了，结果吞信息更严重"。这反映**修复验证不充分就发版的信任损耗**，其"已回退 4.29.4"的行为值得维护者重视。
+3. **多用户共享群会话的上下文串扰**：#11591 中描述的头像串单事故、#11430 中文件回显被当成用户输入、#8940 中合并转发里 bot 消息不可见——三者本质都是**"谁的消息、属于哪个 Agent Run"判定不准**。这是 v4.30 "共享上下文 + 活跃 Agent Run"设计带来的新问题族。
+4. **文档与实现不一致**：#11608 中，用户严格按官方示例写 `metadata.yaml`，结果插件入口名静默变成目录名 `dashboard`，**无报错无提示**。同类问题还有 #11175（采样参数 UI 显示默认值但实际不生效）。
+5. **部署方式差异被低估**：#11620（uv 安装无法 WebUI 更新）已关闭，但暴露了 **uv / Docker / Launcher 三种部署路径的更新逻辑不一致**。
+
+**满意侧反馈**：用户对"新版本主动尝试解决长期问题"的意愿给予认可（#11636 中明确致谢），对 RFC 类开放讨论（#3210、#11446）参与积极，社区协作氛围良好。
 
 ---
 
-## 8. 待处理积压
+## 8. 待处理积压（提醒维护者关注）
 
-| 积压项 | 创建/更新时间 | 状态 | 关注理由 |
+按挂起时长排序：
+
+| 挂起时长 | 条目 | 类型 | 备注 |
 |---|---|---|---|
-| [#3210 插件与核心隔离 RFC](https://github.com/AstrBotDevs/AstrBot/issues/3210) | 创建 2025-10-31，更新 2026-12-03 | OPEN | 长期架构 RFC，13 评论/16 👍。影响插件生态依赖冲突与安全，建议明确阶段目标与决策时间点。 |
-| [#8940 合并转发中 bot 消息不可见](https://github.com/AstrBotDevs/AstrBot/issues/8940) | 创建 2026-06-21，更新 2026-12-03 | OPEN | 已开放约 5.5 个月，平台适配类问题，影响 QQ 个人号连续对话体验。 |
-| [#10891 Google Vertex AI Provider](https://github.com/AstrBotDevs/AstrBot/pull/10891) | 创建 2026-10-31，更新 2026-12-03 | OPEN | Provider 扩展 PR 已开放约 1 个月，涉及依赖版本下限，建议给出 review 结论或拆分。 |
-| [#10567 fix: report plugin reload failures and restore empty backup directories](https://github.com/AstrBotDevs/AstrBot/pull/10567) | 创建 2026-10-15，更新 2026-12-03 | OPEN | 插件更新失败上报与空备份目录恢复，开放约 1.5 个月，影响插件更新可靠性。 |
-| [#11635 沙箱包装进程未回收导致 PID 耗尽](https://github.com/AstrBotDevs/AstrBot/issues/11635) | 创建 2026-12-03 | OPEN | 新近高危稳定性问题，容器内 `Cannot fork`，建议优先定位。 |
-| [#11636 Telegram 消息丢失](https://github.com/AstrBotDevs/AstrBot/issues/11636) | 创建 2026-12-03 | OPEN | 已有关联 fix PR，但影响消息可达性，建议尽快验证并回落补丁。 |
-| ChatUI 开放 PR 批次 | 2026-11-28 至 2026-12-03 | OPEN | [#11443](https://github.com/AstrBotDevs/AstrBot/pull/11443)、[#11453](https://github.com/AstrBotDevs/AstrBot/pull/11453)、[#11454](https://github.com/AstrBotDevs/AstrBot/pull/11454)、[#11487](https://github.com/AstrBotDevs/AstrBot/pull/11487)、[#11551](https://github.com/AstrBotDevs/AstrBot/pull/11551)、[#11630](https://github.com/AstrBotDevs/AstrBot/pull/11630) 集中待审，review 负载较高。 |
-| [#11591 群聊 @ 处理策略](https://github.com/AstrBotDevs/AstrBot/issues/11591) | 创建 2026-12-02 | OPEN | 需求清晰但暂无 PR，涉及会话调度与共享上下文语义，建议先形成设计结论。 |
-| [#11628 知识库零分块重叠丢失](https://github.com/AstrBotDevs/AstrBot/issues/11628) | 创建 2026-12-03 | OPEN | 影响知识库分块参数准确性，暂无 fix PR，建议纳入近期修复。 |
+| ~13 个月 | [#3210 插件与本体隔离 RFC](https://github.com/AstrBotDevs/AstrBot/issues/3210) | 架构 RFC | 由维护者本人主导，评论/👍 最高，但仍在"修订阶段"，建议明确时间窗口或拆解为可执行子任务。 |
+| ~5.5 个月 | [#8940 合并转发中 bot 消息不可见](https://github.com/AstrBotDevs/AstrBot/issues/8940) | Bug | 4 条评论后再无进展，无 fix PR。 |
+| ~2.5 个月 | [#10125 URL 下载 SSRF 防护（DNS pinning）](https://github.com/AstrBotDevs/AstrBot/pull/10125) | 安全 PR | 安全类 PR 长期未合入，存在潜在风险窗口。 |
+| ~2 个月 | [#10420 QQ 频道 304049 限频](https://github.com/AstrBotDevs/AstrBot/issues/10420) | 平台 Bug | 影响 QQ 官方机器人在频道场景的核心可用性。 |
+| ~1 个月 | [#10891 Google Vertex AI Provider](https://github.com/AstrBotDevs/AstrBot/pull/10891) | 功能 PR | 依赖版本门槛需评估。 |
+| ~1 个月 | [#10940 空 @ 后保留 follow-up](https://github.com/AstrBotDevs/AstrBot/pull/10940) | Bug 修复 | 与 #11591 同属"多轮 @ 语义"问题族，建议合并推进。 |
+| ~3 周 | [#11334 QQ gateway 拒绝后恢复 WebSocket 会话](https://github.com/AstrBotDevs/AstrBot/pull/11334) | 平台修复 | 修复"能发不能收"的静默故障，价值高。 |
+| ~1 周 | [#11410 保存消息对时保留临时标记](https://github.com/AstrBotDevs/AstrBot/pull/11410) | 数据一致性 | 修复 `_no_save` 标记在 journal 投影中丢失，影响历史记录正确性。 |
 
-**数据说明：** PR 评论数字段在提供数据中为 `undefined`，热点排序主要依据 Issues 评论/反应与同日关联 PR；Release 摘要为截断内容，版本说明以 GitHub Release 与 #11634 可确认信息为准。
+---
+
+**健康度小结**：项目提交与社区参与度维持高位，Provider 层迭代节奏良好；但 **v4.30 系列的回归问题密度偏高**（今日 16 条 Issue 中至少 5 条直接涉及 4.30 升级），且三条严重/高优先级 Bug（#11635、#11643、#11528）**尚无 fix PR 关联**。建议在下一个补丁版本中优先处理 PID 泄漏与会话覆盖 API 两个系统级问题，并对 4.30.x 补丁增加灰度验证环节，以降低"修复引入新回归"的风险。
 
 </details>
 
 <details>
 <summary><strong>DeepSeek Harness</strong> — <a href="https://github.com/deepseek-ai/deepseek-harness">deepseek-ai/deepseek-harness</a></summary>
 
-# DeepSeek Harness 项目动态日报（2026-12-04）
-
-> 数据范围：过去 24 小时 GitHub Discussions 更新 124 条；新版本发布 0 个；最新 Releases 为空。该仓库未启用 GitHub Issues/PR，社区讨论集中于 Discussions。
+# DeepSeek Harness 项目日报（2026-12-04）
 
 ## 1. 今日速览
 
-今日项目呈“高讨论、低发布”状态：过去 24 小时 Discussions 更新 124 条，Top15 讨论中最高评论数达 28 条，但新版本发布为 0、Releases 为空，官方交付侧缺乏可核验增量。社区热度主要集中在插件生态、插件发现、长会话稳定性、桌面端崩溃与 UI 性能。稳定性讨论中 OOM、会话日志格式错误、自动压缩不收敛、Windows 启动崩溃等问题影响面较大。整体健康度判断：生态活跃度高，但稳定性风险与维护响应节奏需重点关注；展示的 Top15 讨论点赞均为 0，互动以评论、求助和争议型讨论为主。
+过去 24 小时 GitHub Discussions 更新 **144 条**，展示的 15 条高互动讨论合计 **132 条评论**，社区讨论热度处于高位。核心版本发布通道静默：**新版本 0 个、最新 Releases 为空**，本周期没有可核验的核心合并摘要。热点集中在插件生态展示与发现、API 调用与扣费争议、长会话稳定性、Windows 沙箱兼容性和 SSE 流容错。整体健康度呈“社区热、发版冷”：生态活跃度高，但高严重稳定性问题和发布透明度问题需要优先关注。
 
 ## 2. 版本发布
 
-本日无新版本发布（0 个），最新 Releases 无。
-
-- 无版本号可列。
-- 无更新内容、破坏性变更或迁移注意事项可述。
-- 按仓库机制，代码合并经 Releases 落地；本次无 Release，因此无法从 changelog 核验官方合并功能与修复清单。
+- **新版本发布：0 个**
+- **最新 Releases：无**
+- 因此本周期**无版本号、无 changelog、无破坏性变更、无迁移注意事项**可列。
+- 该项目未启用 Issues/PR，代码合并经 Releases 落地；本次没有 Release，故无法列出“本次发版合并上线的功能与修复”。这不等于代码无进展，但**可观测的核心交付增量为 0**，代码推进无法从现有数据量化。
 
 ## 3. 项目进展
 
-给定数据未提供 PR（仓库未启用 Issues/PR），且本日 Releases 为空，因此**无法给出官方合并功能/修复的版本号与清单**，也不应以 Discussions 推断上游代码已合并。本日可量化的官方交付增量为 0。
+**核心仓库：**本周期无 Release、无合并摘要，核心功能与修复的可观测推进有限，无法量化“向前迈进多少”。建议后续通过 Release 说明或 commit 状态补充交付透明度。
 
-社区生态层仍有明显进展，但不等同于上游官方发版：
+**生态侧进展（非核心仓库发版，不计入 DSH 核心合并）：**
 
-- [#14530](https://github.com/deepseek-ai/deepseek-harness/discussions/14530)：`dsh-berrycode v0.1.1`，面向进程内工程自治控制平面，涉及 T0–T3、SQLite FSM、R1–R4 Firewall 与 UltraCode。
-- [#1600](https://github.com/deepseek-ai/deepseek-harness/discussions/1600)：社区插件 `dsh-schedule-tasks`，为 DSH 增加 cron 定时任务与侧边栏任务面板。
-- [#1712](https://github.com/deepseek-ai/deepseek-harness/discussions/1712)：侧边任务面板预发布与兼容状态更新。
-- [#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773)、[#1563](https://github.com/deepseek-ai/deepseek-harness/discussions/1563)：mydsh.dev 插件生态目录与增长图表，反映社区侧生态治理尝试。
-
-**结论**：官方发布侧本日静默；社区插件生态持续扩张，项目整体呈“社区热、官方交付静默、稳定性承压”的结构。
+- [#14530](https://github.com/deepseek-ai/deepseek-harness/discussions/14530) 第三方插件 `dsh-berrycode v0.1.1` 发布，定位为进程内工程自治控制面，包含 T0–T3、SQLite FSM、R1–R4 防火墙与 UltraCode，显示插件正向“工程控制面”复杂场景演进。
+- [#11821](https://github.com/deepseek-ai/deepseek-harness/discussions/11821) `MoA+ v0.3.3` 更新，聚焦持久化 Agent、直接协作、共享上下文，以及 Worker 结束后残留本地服务器的收尾问题。
+- [#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) 社区项目 mydsh.dev 上线插件增长图表；[#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) 推进 AI 中文总结与智能搜索，回应插件发现痛点。
+- 讨论区已成为插件分发、生态索引和缺陷反馈的主要入口；但 Discussions 活跃不能替代核心 Release 交付。
 
 ## 4. 社区热点
 
-| 讨论 | 评论 | 热度主题 | 背后诉求 |
-|---|---:|---|---|
-| [#14530](https://github.com/deepseek-ai/deepseek-harness/discussions/14530) `dsh-berrycode v0.1.1` | 28 | 高级插件/自治控制平面 | 插件从“功能扩展”走向工程化、状态机、权限与防火墙治理 |
-| [#8634](https://github.com/deepseek-ai/deepseek-harness/discussions/8634) 使用 DSH 一小时糟糕体验 | 23 | 新手体验/文档与插件编排 | 用户希望更直白的上手说明、预设捆绑插件和插件收尾指导 |
-| [#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) 1700+ 插件如何找到适合的 | 22 | 插件发现/生态治理 | 插件数量增长后，英文名与 README 质量参差，需要中文总结、搜索与推荐 |
-| [#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) 插件生态 3 天翻 3.5 倍 | 18 | 生态增长数据 | 社区希望用数据透明呈现生态增速，并推动目录化运营 |
-| [#12708](https://github.com/deepseek-ai/deepseek-harness/discussions/12708) 超大会话崩溃 | 14 | 长会话 OOM/崩溃恢复 | 长期项目会话体积膨胀后，装载无保护且崩溃恢复形成死循环 |
-| [#1600](https://github.com/deepseek-ai/deepseek-harness/discussions/1600) 定时任务插件 | 13 | 自动化调度 | Agent 能力已强，但定时执行、巡检、提醒仍依赖外部 cron 或人工 |
+| 讨论 | 评论 | 热点信号 |
+|---|---:|---|
+| [#14530 dsh-berrycode v0.1.1](https://github.com/deepseek-ai/deepseek-harness/discussions/14530) | 30 | 插件作者展示复杂工程自治控制面，插件生态向控制面、状态机和策略防火墙演进 |
+| [#1597 DSH 插件 1700+，如何快速找到适合我的](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) | 22 | 插件数量增长带来发现成本、README 质量参差、中文索引需求 |
+| [#2773 插件生态 3 天翻 3.5 倍](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) | 18 | 社区用数据可视化生态增长，反映对官方/半官方索引与增长监测的诉求 |
+| [#4478 DeepSeek V4 API 被私自调用扣费](https://github.com/deepseek-ai/deepseek-harness/discussions/4478) | 9 | 多模型配置下的路由透明、调用审计、预算护栏与信任问题；属用户报告，需官方核查 |
+| [#5684 禁用单 `$` 行内数学解析](https://github.com/deepseek-ai/deepseek-harness/discussions/5684) | 8 | Markdown/KaTeX 解析影响普通美元符号文本，属低风险配置诉求 |
+| [#14512 长会话 V8 堆上限 SIGABRT](https://github.com/deepseek-ai/deepseek-harness/discussions/14512) / [#14472 压缩影子化导致日志重载失败](https://github.com/deepseek-ai/deepseek-harness/discussions/14472) | 各 7 | 长会话内存治理与会话日志持久化格式健壮性是生产级使用关键 |
+| [#14864 快一周没有 commit，难道被禁了](https://github.com/deepseek-ai/deepseek-harness/discussions/14864) | 5 | 社区对发布节奏和项目状态透明度敏感 |
 
-**分析**：热点正从“插件展示”转向“插件发现、治理与新手路径”，同时稳定性帖热度高。评论多而点赞为 0，说明讨论以求助、经验分享和争议反馈为主，而非简单点赞型传播。
+**分析：**今日讨论热度由“生态繁荣”与“稳定性/信任焦虑”共同驱动。插件作者和生态工具维护者非常活跃，但插件发现、成本透明、长会话可靠性仍是核心痛点。
 
 ## 5. Bug 与稳定性
 
-> 仓库未启用 PR；以下“修复状态”以给定数据中是否出现 fix PR/Release 信号为准。今日无修复版本。
+> 说明：项目未启用 PR，无法从 PR 判断 fix；截至数据截止也未见对应 Release 修复。以下“fix 状态”均指**未从公开发版/合并摘要确认闭环**。
 
-| 严重度 | 讨论 | 问题 | 状态/修复信号 |
+| 严重度 | 问题 | 影响 | fix 状态 |
 |---|---|---|---|
-| 高 | [#12708](https://github.com/deepseek-ai/deepseek-harness/discussions/12708) | 约 1GB 超大会话启动恢复后组装上下文 OOM；崩溃后恢复助手又自动重开同一会话，形成死循环 | 给定数据未见 fix PR/Release |
-| 高 | [#14320](https://github.com/deepseek-ai/deepseek-harness/discussions/14320) | `dsh-session-persistence-jsonl` 每次访问重读并重解码整个 zstd 日志，长会话堆 OOM | 标记 critical；未见修复版本 |
-| 高 | [#14472](https://github.com/deepseek-ai/deepseek-harness/discussions/14472) | 自动压缩偶然选中受保护系统头，`compaction/summary` 永久写入 durable log，重载报 `SessionFormatError`，历史无法加载且反复产生 | 未见 fix PR/Release |
-| 高 | [#14019](https://github.com/deepseek-ai/deepseek-harness/discussions/14019) | `dsh-desktop 0.2.2-rc.5` Windows 启动因内部 fetch 未捕获 `ECONNRESET` 崩溃；退出后残留进程导致复发 | 未见 fix PR/Release |
-| 中高 | [#7212](https://github.com/deepseek-ai/deepseek-harness/discussions/7212) | 自动压缩把上一次 checkpoint 当作整个 shadowed span，长会话不收敛；59/79 次尝试被拒，消耗 44.6 分钟 | 未见 fix PR/Release |
-| 中 | [#14666](https://github.com/deepseek-ai/deepseek-harness/discussions/14666) | 拖动分栏降至 11.8 fps、最差单帧 611 ms；同会话静止 144 fps | 未见 fix PR/Release |
-| 中 | [#13364](https://github.com/deepseek-ai/deepseek-harness/discussions/13364) | 第三方工具结果压缩插件的 `cd` 正则指数回溯导致宿主长时间无响应 | 已定位为第三方插件问题；未见上游修复版本 |
+| **P0** | [#14512 长会话把 host 顶到 V8 堆上限后 SIGABRT（exit 134）](https://github.com/deepseek-ai/deepseek-harness/discussions/14512) | 约 2 小时开发会话后崩溃；系统仍有 17.7 GB free，属进程堆内存问题 | 未确认修复 |
+| **P0** | [#14472 自动压缩影子化受保护系统头，导致 `SessionFormatError`、历史无法加载且反复产生](https://github.com/deepseek-ai/deepseek-harness/discussions/14472) | 持久化会话日志损坏风险高，影响历史恢复 | 未确认修复 |
+| **P1** | [#14866 SSE keepalive 帧中止健康流](https://github.com/deepseek-ai/deepseek-harness/discussions/14866) | 在 OpenAI 兼容代理下，comment-only/event-only keepalive 均可能中止长生成 | 未确认修复；今日新建 |
+| **P1** | [#11411 Windows 沙箱导致 Vite/esbuild 打包 `Access is denied`](https://github.com/deepseek-ai/deepseek-harness/discussions/11411) | 阻断 Windows 前端项目构建，需改 TEMP 路径规避 | 未确认修复 |
+| **P2** | [#7907 Windows workspace-write 沙箱遗留常驻 Low 完整性标签](https://github.com/deepseek-ai/deepseek-harness/discussions/7907) | 每次授权重打标签，产生下游症状 | 未确认修复 |
+| **P2** | [#14676 tool-call 参数 JSON 解析失败直接中止整个 turn](https://github.com/deepseek-ai/deepseek-harness/discussions/14676) | Windows 路径反斜杠等 malformed JSON 无重试/修复路径 | 未确认修复 |
+| **P2** | [#13333 DSH Desktop 0.2.2-rc.3 启动崩溃](https://github.com/deepseek-ai/deepseek-harness/discussions/13333) | `fetch failed / ECONNRESET`，用户分析为 fire-and-forget 埋点 1 秒 AbortSignal 掐断 undici 共享连接 | 旧版本问题，仍更新；未确认修复 |
+| **P3** | [#14827 回合结束后 Todo 面板一直转圈](https://github.com/deepseek-ai/deepseek-harness/discussions/14827) | 残留 `in_progress` 显示为进行中，UI 状态不一致 | 未确认修复 |
 
-**稳定性判断**：高严重问题集中在**长会话持久化/压缩链路**与**Windows 桌面端启动**。其中 #12708、#14320、#14472、#7212 都指向会话生命周期与压缩/持久化设计，可能相互关联，建议维护者优先给出状态同步与复现收敛。
+另：[#4478](https://github.com/deepseek-ai/deepseek-harness/discussions/4478) 的 API 扣费争议不属于可复现崩溃，但属于高信任风险，建议官方给出调用路由与账单审计说明。
 
 ## 6. 功能请求与路线图信号
 
-由于无 PR/Release 可对照，以下仅按需求可操作性与社区实现程度判断，不作版本纳入承诺。
+由于无 PR/Release 佐证，以下**不能确认纳入下一版本**；按影响面判断优先级：
 
-| 需求 | 讨论 | 信号判断 |
-|---|---|---|
-| 禁用单 `$` 行内数学公式，避免普通美元符号被 KaTeX 解析 | [#5684](https://github.com/deepseek-ai/deepseek-harness/discussions/5684) | 目标路径明确到 `packages/client/ui-primitives/src/markdown/`，属于低风险配置/解析选项，最像可直接评估的小型修复 |
-| 插件发现：AI 中文总结 + 智能搜索 | [#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) | 1700+ 插件、2300+ 仓库规模下需求真实；社区已用 mydsh.dev 实现，官方短期可能先观察社区方案 |
-| 定时任务/调度能力 | [#1600](https://github.com/deepseek-ai/deepseek-harness/discussions/1600) | 社区插件已补齐 cron 解析与侧边栏面板，说明存在明确场景缺口 |
-| 侧边任务面板与兼容状态 | [#1712](https://github.com/deepseek-ai/deepseek-harness/discussions/1712) | 社区插件迭代中，偏生态层需求 |
-| 工程自治控制平面/插件治理 | [#14530](https://github.com/deepseek-ai/deepseek-harness/discussions/14530) | 高级插件工程化信号，涉及 FSM、权限防火墙，偏长期生态方向 |
-| 插件生态目录与增长数据 | [#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773)、[#1563](https://github.com/deepseek-ai/deepseek-harness/discussions/1563) | 生态治理与透明度需求；官方可考虑插件索引/推荐机制，但当前由社区主导 |
+- **高优先级可靠性**：[#14676](https://github.com/deepseek-ai/deepseek-harness/discussions/14676) 对 malformed tool-call JSON 增加重试/修复/可恢复错误；[#14866](https://github.com/deepseek-ai/deepseek-harness/discussions/14866) 按 SSE 规范处理 keepalive，避免代理场景中断；[#14512](https://github.com/deepseek-ai/deepseek-harness/discussions/14512)/[#14472](https://github.com/deepseek-ai/deepseek-harness/discussions/14472) 内存治理与压缩日志安全。
+- **信任与成本控制**：[#4478](https://github.com/deepseek-ai/deepseek-harness/discussions/4478) 指向显式模型路由、调用日志、预算上限和异常调用提示，可能成为产品级需求。
+- **低风险配置/UI**：[#5684](https://github.com/deepseek-ai/deepseek-harness/discussions/5684) 增加关闭单 `$` 行内数学解析的选项；[#14827](https://github.com/deepseek-ai/deepseek-harness/discussions/14827) 空闲会话中将残留 `in_progress` 显示为“未完成”。
+- **生态治理**：[#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597)/[#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) 显示插件发现与元数据规范需求；核心可考虑官方 topic、插件清单规范或搜索入口，社区工具可继续承接。
+- **发布透明度**：[#14864](https://github.com/deepseek-ai/deepseek-harness/discussions/14864) 反映社区对 commit/发布节奏的疑问，建议增加状态说明或 roadmap 更新。
 
 ## 7. 用户反馈摘要
 
-- **上手与文档痛点**：[#8634](https://github.com/deepseek-ai/deepseek-harness/discussions/8634) 用户自述“不会用、很多功能看不懂、没翻文档”，核心卡在插件编排的“最后收官细节”；情绪较激烈，诉求是用大白话说明预设捆绑插件与编排路径。
-- **插件发现困难**：[#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) 指出插件名全英文、README 良莠不齐，想找“管理 MCP 的插件”“界面美化”只能逐仓翻；需要 AI 中文总结与智能搜索。
-- **长会话是高风险场景**：[#12708](https://github.com/deepseek-ai/deepseek-harness/discussions/12708) 来自约 3 个月长期项目，会话解压后约 1GB、assistant 消息占 176MB，OOM 后恢复死循环；[#14320](https://github.com/deepseek-ai/deepseek-harness/discussions/14320) 进一步指出每次访问重解码 zstd 日志导致堆 OOM。
-- **压缩/持久化可靠性影响历史加载**：[#14472](https://github.com/deepseek-ai/deepseek-harness/discussions/14472) 导致 `SessionFormatError` 且反复产生；[#7212](https://github.com/deepseek-ai/deepseek-harness/discussions/7212) 显示压缩不收敛并大量重试，用户明确量化“44.6 分钟被消耗”。
-- **Windows 桌面端稳定性**：[#14019](https://github.com/deepseek-ai/deepseek-harness/discussions/14019) 涉及非 ASCII 中文用户名、Electron/Node 环境、启动 `ECONNRESET` 与残留进程，属于高频桌面使用阻断。
-- **性能与细节体验**：[#14666](https://github.com/deepseek-ai/deepseek-harness/discussions/14666) 在 144Hz 屏幕上拖动分栏仅 11.8 fps、最差单帧 611 ms；[#5684](https://github.com/deepseek-ai/deepseek-harness/discussions/5684) 则反映 Markdown 数学解析对普通美元符号过于激进。
-- **正向信号**：插件生态增长快，[#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) 称 3 天翻 3.5 倍，[#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) 称 `dsh-plugin` topic 仓库 2300+；社区目录、定时任务、侧边任务面板等插件持续迭代，说明生态创造力强。但官方稳定性与文档体验仍是主要不满意来源。
+- **插件生态使用者：**插件已 1700+，GitHub `dsh-plugin` topic 2300+，但英文名、README 质量参差导致“找不到适合我的插件”。社区用 AI 中文总结、智能搜索和增长图表自救，说明生态繁荣但官方发现与治理能力有缺口。
+- **插件作者：**`dsh-berrycode`、`MoA+` 等向工程自治控制面、持久化 Agent、共享上下文、多 Agent 协作演进；作者高度依赖 Discussions 做发布和反馈。
+- **成本与路由信任：**用户报告配置多个模型后仍意外调用 DeepSeek API 并扣费，核心诉求是调用来源可见、模型路由显式、预算护栏和可审计日志。
+- **Windows 用户：**沙箱导致 Vite/esbuild `Access is denied`、ACL 低完整性标签残留、Desktop 启动崩溃等问题反复出现，Windows 兼容性是稳定性重点。
+- **长会话/代理用户：**2 小时级会话 OOM、压缩破坏历史、SSE keepalive 中断长生成，说明生产级长任务需要更强的内存治理、日志格式健壮性和流容错。
+- **满意与不满意：**满意点在于插件生态增长快、社区工具活跃；不满意集中在核心发版静默、长期高影响问题缺少闭环说明、以及计费透明度。
 
 ## 8. 待处理积压
 
-以下为长期开放、今日仍有更新或影响面较大的讨论，建议维护者给出状态标签、复现进展或官方边界说明：
+以下为长期开放且持续更新、影响面较大的讨论，建议维护者优先核查或给出状态说明：
 
-| 讨论 | 创建时间 | 评论 | 积压原因 |
-|---|---|---:|---|
-| [#7212](https://github.com/deepseek-ai/deepseek-harness/discussions/7212) 压缩不收敛 | 2026-09-20 | 6 | 长会话自动压缩反复失败，高影响且已持续较久 |
-| [#5684](https://github.com/deepseek-ai/deepseek-harness/discussions/5684) 单 `$` 数学解析 | 2026-09-05 | 8 | 目标明确、修复面小，适合作为低风险配置项推进 |
-| [#8634](https://github.com/deepseek-ai/deepseek-harness/discussions/8634) 一小时糟糕体验 | 2026-10-02 | 23 | 高互动情绪帖，反映文档/新手路径长期痛点 |
-| [#1597](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) 插件发现 | 2026-08-14 | 22 | 生态规模扩大后的结构性问题，需官方或社区长期治理 |
-| [#2773](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) 插件增长图表 | 2026-08-17 | 18 | 社区生态数据运营，长期开放 |
-| [#1600](https://github.com/deepseek-ai/deepseek-harness/discussions/1600) 定时任务插件 | 2026-08-14 | 13 | 自动化调度需求明确，社区插件持续维护 |
-| [#1563](https://github.com/deepseek-ai/deepseek-harness/discussions/1563) 生态大全共建 | 2026-08-14 | 10 | 社区目录长期共建帖；摘要与 #1600 有重复，建议数据源复核 |
-| [#1712](https://github.com/deepseek-ai/deepseek-harness/discussions/1712) 侧边任务面板 | 2026-08-15 | 7 | 社区插件兼容状态长期更新 |
+| 讨论 | 创建 | 评论 | 积压原因 |
+|---|---:|---:|---|
+| [#1597 插件 1700+ 如何快速找到适合我的](https://github.com/deepseek-ai/deepseek-harness/discussions/1597) | 2026-08-14 | 22 | 插件发现与质量问题长期存在，社区方案活跃但缺官方闭环 |
+| [#2773 插件生态增长图表](https://github.com/deepseek-ai/deepseek-harness/discussions/2773) | 2026-08-17 | 18 | 生态监测需求持续，涉及官方索引/元数据规范 |
+| [#4478 API 被私自调用扣费](https://github.com/deepseek-ai/deepseek-harness/discussions/4478) | 2026-08-25 | 9 | 高信任风险，跨 3 个月仍开放，需官方核查与路由透明说明 |
+| [#5684 禁用单 `$` 行内数学解析](https://github.com/deepseek-ai/deepseek-harness/discussions/5684) | 2026-09-05 | 8 | 低风险 Markdown 配置诉求，长期未发版闭环 |
+| [#7907 Windows workspace-write ACL 残留 Low 完整性标签](https://github.com/deepseek-ai/deepseek-harness/discussions/7907) | 2026-09-26 | 4 | Windows 沙箱长期问题，影响工作区权限与下游行为 |
+| [#11411 Windows 沙箱导致 Vite/esbuild 打包失败](https://github.com/deepseek-ai/deepseek-harness/discussions/11411) | 2026-10-29 | 6 | 阻断前端构建，需沙箱/TEMP 路径兼容修复 |
+| [#13333 Desktop 0.2.2-rc.3 启动崩溃](https://github.com/deepseek-ai/deepseek-harness/discussions/13333) | 2026-11-14 | 3 | 启动崩溃影响面大，虽为旧 rc 版本但仍需确认是否已修复 |
 
-**维护建议**：优先对 #12708、#14320、#14472、#7212 四条会话生命周期相关问题做合并归因与状态同步；对 #5684 可快速评估；对插件发现/生态目录类长期帖明确官方与社区分工，减少重复投入。
-
----
-
-**数据备注**：本报告仅基于给定 GitHub 数据；Top15 讨论点赞均为 0，故以评论数作为热度代理指标。#1563 摘要与 #1600 高度重复，若用于决策需回源复核。
+近期高严重问题 [#14512](https://github.com/deepseek-ai/deepseek-harness/discussions/14512)、[#14472](https://github.com/deepseek-ai/deepseek-harness/discussions/14472)、[#14866](https://github.com/deepseek-ai/deepseek-harness/discussions/14866) 更新活跃，建议优先于一般积压处理。数据截止 2026-12-04；项目未启用 Issues/PR，状态以 Discussions 与 Releases 为准。
 
 </details>
 
