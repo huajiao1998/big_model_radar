@@ -1,6 +1,12 @@
 {
-  "generated": "2026-12-09T06:19:15.925Z",
+  "generated": "2026-12-10T10:06:24.778Z",
   "dates": [
+    {
+      "date": "2026-12-10",
+      "reports": [
+        "ai-agents"
+      ]
+    },
     {
       "date": "2026-12-09",
       "reports": [
